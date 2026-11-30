@@ -1,0 +1,212 @@
+2026-11-25 (Wednesday): Trojanized Programs From App Store
+
+AUTHORS:
+
+- Joshua Nikolson, Jonny Westfall, Guy Weiner, Guy Singer, Gabriel Sestieri, Taylor Chapman
+
+NOTES:
+
+- We recently discovered four Trojanized apps published in the Microsoft Store from September through November 2026.
+- We coordinated with Microsoft for removal of the malicious programs.
+- These app names and descriptions are:
+  -- 2FA Code Engine - An authenticator that provides local 2FA
+  -- Ascalora - A local AI image upscaler for Windows
+  -- Velora Auth - An authenticator that provides local two-factor authentication (2FA)
+  -- Vespera Auth - An authenticator that provides local 2FA
+- Our analysis of these applications revealed final-stage payloads that have been hosted on GitHub at:
+  -- hxxps[:]//github[.]com/Mikepreston1/pssw13/releases/tettjs/
+
+MALWARE FEATURES:
+
+- Delivery via Trusted App Store: Victims searching for "authenticator" download a Microsoft-signed store installer (Velora Auth, Vespera Auth, or Ascalora) that abuses UWP runFullTrust permissions to escape sandbox restrictions and execute with full user privileges.
+- Earlier Wave-1 Loader (2FA Code Engine): Infrastructure pivoting tied the MSIX/Electron wave to an earlier, now-delisted Microsoft Store Win32/WinGet loader called 2FA Code Engine (v93.11.1, Store ID XP8C94NJ9JQ6B9, active Sep. 22 – Oct. 15, 2026). Signed by FILIP KOZJAK and Caphyon SRL, it spawned a temporary PowerShell script (%TEMP%\vxhpejAggregate.ps1) that connected directly to lodercheck[.]xyz—the same Stage-2 staging host used by the later Ascalora MSIX apps.
+- Functional Decoy & Event-Driven Beacons: The MSIX apps provide a working TOTP 2FA interface (or image upscaler in Ascalora), but hook user actions such as code generation events to trigger outbound C2 check-ins from a ~182 MB Electron wrapper (resources\app.asar).
+- Hardware Fingerprinting: Collects system and motherboard UUIDs via WMI/PowerShell, hashing them via SHA-256 and Keccak-256 into an Ethereum-style EIP-55 hex ID (0x...) sent in the X-Instance-Id header.
+- Dead-Drop C2 Resolution: Connects to Telegram channels (t[.]me/+klbTf424YgcyYmJh, t[.]me/+1YlPQRrP18o2MWZh, t[.]me/+finyIS99lt80MGIx) and uses XOR marker h4y5 to extract live gateway domains: yg2gh9erfyh5f4g[.]top, fruwertrwasq23[.]top, and lodertech[.]xyz.
+Strict AV Gating & Evasion: Aborts execution and sends "dont send payload" if non-Defender antivirus (Falcon, SentinelOne, etc.) is detected. If only Windows Defender is present, it excludes C:\ via obfuscated PowerShell (& ('Add-'+'MpPreference')) and prompts for UAC elevation.
+- Encrypted Protocol & Live Operations: Communications use AES-256-GCM with a hardcoded master key. Live C2 tracking revealed 220 active victims across two campaigns (securaynx / "Velora Auth-Go" and vespera / "Vespera Auth-Bi"), protected by an admin panel with default credentials (admin / 9K5n1R2n2H).
+- Multi-Stage Payload Execution: Delivered PowerShell stagers (2fa2610GoGit.ps1) pull Stage-2 bundles from GitHub (boost-2fa-Go.zip) or - lodercheck[.]xyz, dropping persistent trojanized Electron shells disguised as Boost Note.exe or GitHubDesktop.exe via Scheduled Tasks and Registry Run keys, along with a Stage-3 reserve implant (Fileside.exe) polling lodereservehost[.]xyz/ghx/.
+- Key Mitigation: Disable consumer Microsoft Store apps via GPO (Disable all apps from Microsoft Store / CIS 18.10.65.1) and block packaged apps with runFullTrust capabilities. Treat any 2FA accounts entered into Velora Auth, Vespera Auth, or 2FA Code Engine as compromised; rotate credentials and re-enroll MFA on a trusted authenticator.
+
+DETAILS:
+
+- Initial Access & Defense Evasion: Victims are lured via SEO poisoning or malvertising when searching for "authenticator" to legitimate Microsoft Store URLs (apps.microsoft[.]com). The payload is a legitimate stub signed by Microsoft, evading SmartScreen. The Windows AppX Deployment Service provisions the package, which then escapes the UWP AppContainer sandbox by abusing the runFullTrust capability. The resulting binary is a ~182 MB Chromium/V8 runtime shell intended to thwart automated sandbox triage, with malicious logic hidden in resources\app.asar.
+- Earlier Wave-1 Loader (2FA Code Engine): Prior to the late-October MSIX/Electron lures, the same Stage-2 staging infrastructure was fed by a Win32 Microsoft Store / WinGet package—2FA Code Engine v93.11.1 (Publisher: Notonlycode, Store ID XP8C94NJ9JQ6B9), active from September 22 to October 15, 2026. WindowsPackageManagerServer.exe downloaded an Advanced Installer executable (2fa_code_engine.exe, signed by FILIP KOZJAK and Caphyon SRL) from dir.sonikjp[.]org, which installed a Go/Wails loader at %LOCALAPPDATA%\Notonlycode\2FA Code Engine\2FA Code Engine.exe. The loader performed a Telegram (t[.]me) dead-drop lookup, contacted its Stage-1 C2 at load.kokas4d[.]org (later rotated on October 14 to pub.futsalbandung[.]org), and spawned %TEMP%\vxhpejAggregate.ps1 to pull Stage-2 payloads from lodercheck[.]xyz. After the hashes and FILIP KOZJAK certificate were flagged and Microsoft delisted XP8C94NJ9JQ6B9, the operator pivoted to the MSIX/Electron Ascalora lures while retaining lodercheck[.]xyz and lodertech[.]xyz.
+- Decoy Execution & C2 Discovery: The TOTP generator (or Real-ESRGAN image upscaler in Ascalora) functions as a decoy. System fingerprinting gathers MachineGuid, Motherboard UUID, CPU model, hostname, and username via WMI/CIM, producing an EIP-55 hex address. Dead-drop C2 resolution is achieved through outbound HTTPS requests to Telegram web previews (149.154.167[.]99), where HTML metadata is parsed using XOR markers (h4y5) to locate active and fallback gateway domains.
+- C2 Handshake & AV Evasion: Protocol communication involves spoofed Chrome 122 headers and evaluates the host's AV environment via WMI (root/SecurityCenter2). Third-party AV presence halts execution; otherwise, Windows Defender exclusions for the root C:\ drive are added using obfuscated PowerShell commands, and UAC elevation is requested and monitored via marker files.
+- Task Execution & Payload Delivery: Payload configurations sent via GET /config are AES-256-GCM encrypted and decrypted via a hardcoded 32-byte master key. Operational databases reveal hundreds of active victims across campaigns managed through an admin dashboard. Active maintenance scripts (PowerShell stagers) pull persistent trojanized Electron shell payloads (disguised as Boost Note.exe or GitHubDesktop.exe) from GitHub or lodercheck[.]xyz and entrench them via Scheduled Tasks and Windows Registry Run keys. Upon initial check-in to lodertech[.]xyz/ghx/, the C2 also deploys a redundant Stage-3 reserve implant (tampered Fileside.exe) polling lodereservehost[.]xyz/ghx/.
+
+ATTACK SEQUENCE:
+
+[Wave 1: Earlier Win32/WinGet Loader — 2FA Code Engine (Sep 22 – Oct 15, 2026)]
+   Microsoft Store / WinGet Package: 2FA Code Engine v93.11.1 (ID: XP8C94NJ9JQ6B9)
+      │
+      ▼
+   WindowsPackageManagerServer.exe downloads Advanced Installer (2fa_code_engine.exe)
+   from dir.sonikjp[.]org (Signed by FILIP KOZJAK & Caphyon SRL)
+      │
+      ▼
+   MSI custom action (MSID1DB.tmp / viewer.exe) installs Go/Wails loader:
+   "%LOCALAPPDATA%\Notonlycode\2FA Code Engine\2FA Code Engine.exe"
+      │
+      ├─► Telegram (t[.]me) dead-drop lookup ──► Stage-1 C2: load.kokas4d[.]org
+      │                                          (Rotated Oct 14 to pub.futsalbandung[.]org)
+      ▼
+   Spawns: powershell.exe -NoProfile -ExecutionPolicy Bypass -File %TEMP%\vxhpejAggregate.ps1
+      │
+      └──────────────────────────────────────────────────────┐
+                                                             │ (Shared Stage-2 Infrastructure:
+                                                             │  lodercheck[.]xyz / lodertech[.]xyz)
+[Wave 2: MSIX/Electron Lures — Velora Auth, Vespera Auth, Ascalora]  │
+                                                             │
+[Phase 1: Initial Access & Delivery]                         │
+   Search for: "authenticator" (SEO poisoning / Malvertising)│
+      │                                                      │
+      ▼                                                      │
+   apps.microsoft[.]com (Legitimately signed MS Store Web Installer)
+      │                                                      │
+      ▼                                                      │
+   AppX Deployment Service (svchost.exe) drops UWP App:      │
+   "C:\Program Files\WindowsApps\Maurodevps.VeloraAuth_1.0.7.0_x64__fa4ebhtkw1f8c\app\Velora Auth.exe"
+   (Also: Vespera Auth.exe / Ascalora.exe — abuses 'runFullTrust' to escape AppContainer sandbox)
+      │                                                      │
+[Phase 2: Decoy Execution & Dynamic C2 Discovery]            │
+   User runs Velora Auth (Provides functional TOTP 2FA UI as cover)
+      │                                                      │
+      ├─► Generates TOTP code ──► Hooks UI event to trigger C2 check-in
+      │                                                      │
+      ├─► System Fingerprint via WMI/CIM: MachineGuid, MB UUID, CPU, Host, User
+      │   SHA-256 + 24-round Keccak-256 ──► EIP-55 Hex Address: 0x...
+      │                                                      │
+      ▼                                                      │
+   Dead-Drop Resolver: Outbound HTTPS to Telegram preview pages (149.154.167[.]99)
+      │                                                      │
+      ├─► t[.]me/+klbTf424YgcyYmJh  (Campaign: "securaynx" / "Velora Auth-Go")
+      ├─► t[.]me/+1YlPQRrP18o2MWZh  (Campaign: "vespera"   / "Vespera Auth-Bi")
+      ├─► t[.]me/+finyIS99lt80MGIx  (Campaign: "ascalora"  / "Ascalora Help Center")
+      │                                                      │
+      ▼                                                      │
+   Regex extracts block bounded by XOR marker 'h4y5' (0x3c.. ^ [84,165,115,66])
+   Resolves Active C2 Gateways: yg2gh9erfyh5f4g[.]top, fruwertrwasq23[.]top, lodertech[.]xyz
+      │                                                      │
+[Phase 3: C2 Handshake, Evasion & Delivery Gating]           │
+   Spoofed Chrome 122 Session: X-Instance-Id (EIP-55), X-Session-Tag, X-Offer-Id: securaynx
+      │                                                      │
+      ├─► GET  /health   (Gateway availability check)        │
+      ├─► GET  /expect   (Header: expectd: proto_marker_v1 ──► Returns X-Session-Tag)
+      ├─► POST /comp     (Audits OS, CPU, RAM, GPU, and AV products via root/SecurityCenter2)
+      │                                                      │
+      ▼                                                      │
+   Delivery Gate Evaluation (evaluateAvDeliveryGate):        │
+      ├─► Third-Party AV (Falcon, SentinelOne, etc.) ──► Sends "dont send payload <AV>" ──► ABORT
+      └─► Only Windows Defender ────────────────────────► ARM TASK & PROCEED
+            │                                                │
+            ├─► Adds Defender Exclusion: & ('Add-'+'MpPreference') -ExclusionPath 'C:\'
+            └─► UAC Elevation Request via Start-Process -Verb RunAs (15-min timeout)
+      │                                                      │
+[Phase 4: Task Execution & Stage-2 / Stage-3 Payload Delivery]
+   GET /config ──► AES-256-GCM Envelope [IV(12) | AuthTag(16) | Ciphertext]
+   Decrypted with hardcoded master key: 4f8a9b2c3d4e5f60718293a4b5c6d7e8...
+      │                                                      │
+      ▼                                                      │
+   C2 returns Task tsk_e95932a84a16d0e8 (Type: maintenance_script)
+   Downloads: /files/1794578845664_4906ece8_2fa2610GoGit.ps1 │
+   (SHA-256: ab0bf52dd02d0264acd22f7ce916c1d90f7490f09a81bbe81684ca1fe4e40860)
+      │                                                      │
+      ▼◄─────────────────────────────────────────────────────┘
+   PowerShell stagers pull Stage-2 bundles from GitHub Release feed or lodercheck[.]xyz:
+   ├─► hxxps://github[.]com/Mikepreston1/pssw13/releases/download/tettjs/boost-2fa-Go.zip
+   ├─► hxxps://lodercheck[.]xyz/boost.zip
+   └─► hxxps://lodercheck[.]xyz/g.php (github_cliner.zip)
+      │
+      ▼
+   Unpacks trojanized Electron shell ("Boost Note.exe" or "GitHubDesktop.exe")
+   Establishes persistence via Scheduled Task & Windows Registry Run Key
+   Polls lodertech[.]xyz/ghx/ every 180s
+      │
+      ▼
+   [Stage-3 Reserve Implant]
+   C2 returns eval() task "Резерв лодер_JS" ──► Pulls fileside.zip from Mikepreston1/pssw13
+   Unpacks tampered Fileside.exe (%APPDATA%\MyFileside) ──► Polls lodereservehost[.]xyz/ghx/
+
+POST-INFECTION ACTIVITY:
+
+- Stager Execution: Active script tasks (such as 2fa2610BiGit.ps1)—as well as the Wave-1 2FA Code Engine loader—drop a secondary PowerShell payload (vxhpejAggregate.ps1) into the %TEMP% directory and execute it via a hidden window to avoid detection.
+- Payload Extraction & Scheduled Task: The secondary payload downloads boost-2fa-Go.zip (or boost.zip / github_cliner.zip), extracts it to %USERPROFILE%\cacheReconcilejkws (or %USERPROFILE%\bhlvlpvsye), and registers a Windows Scheduled Task (taskfjmjne or taskckygku) to execute the dropped Boost Note.exe or GitHubDesktop.exe.
+- Trojanized Electron Implant (index.js / main.js): The vendor-signed binary runs a malicious JavaScript payload that configures secondary persistence via Electron's app.setLoginItemSettings (openAtLogin: true), ensuring the implant launches automatically at user logon.
+- C2 Beaconing: The implant beacons to lodertech[.]xyz/ghx/ every 180 seconds via HTTPS POST with disabled TLS certificate validation (rejectUnauthorized: false). It exfiltrates an 8-character alphanumeric device ID (persisted in %APPDATA%\daemon.log), the computer name, username, and a license key parsed from a local readme.txt file.
+- Task Execution & Reserve Implant: C2 tasks operate in two modes: direct arbitrary code execution via eval() (with errors logged to error.log), or a file drop mode that writes base64-decoded files to a timestamped %TEMP% subdirectory and executes the first .exe file via child_process.exec(). On initial check-in, an eval() task ("Резерв лодер_JS") deploys a redundant tampered Fileside.exe implant to %APPDATA%\MyFileside that polls lodereservehost[.]xyz/ghx/.
+
+
+INDICATORS:
+
+DOMAINS:
+
+- yg2gh9erfyh5f4g[.]top - Wave-2 Stage-1 Ascalora HTTPS C2 gateway (Velora Auth)
+- fruwertrwasq23[.]top - Wave-2 Stage-1 Ascalora HTTPS C2 gateway (Vespera Auth; co-hosts securaynx tasks and /admin panel)
+- ascalora[.]ai - Ascalora infrastructure root (test fixtures / CDN namespace)
+- api.ascalora[.]ai - Ascalora API gateway node
+- cdn1.ascalora[.]ai, cdn2.ascalora[.]ai, cdn-mirror.ascalora[.]ai - Ascalora payload distribution CDN nodes
+- dir.sonikjp[.]org - Wave-1 WinGet/Store installer download host for 2FA Code Engine
+- load.kokas4d[.]org - Wave-1 Stage-1 HTTPS C2 domain contacted by 2FA Code Engine
+- pub.futsalbandung[.]org - Rotated Wave-1 Stage-1 HTTPS C2 domain contacted by 2FA Code Engine
+- lodercheck[.]xyz - Stage-2 staging domain serving /g.php (github_cliner.zip), /boost.zip, and /c (script.ps1); contacted by vxhpejAggregate.ps1
+- lodertech[.]xyz - Stage-2 HTTPS C2 domain polled at /ghx/ by trojanized Boost Note and GitHub Desktop implants
+- lodereservehost[.]xyz - Stage-3 reserve HTTPS C2 domain polled at /ghx/ by tampered Fileside implant
+
+URLS:
+
+- hxxps[:]//t[.]me/+klbTf424YgcyYmJh - Telegram dead-drop channel "SecuraLynx Updates" (Velora Auth / securaynx)
+- hxxps[:]//t[.]me/+1YlPQRrP18o2MWZh - Telegram dead-drop channel "Svera Terr" (Vespera Auth / vespera)
+- hxxps[:]//t[.]me/+finyIS99lt80MGIx - Telegram dead-drop channel "Ascalora Help Center" (Ascalora / ascalora)
+- hxxps[:]//t[.]me/+VdqkYAroJq4xODQx - Telegram discovery channel decoded by ExtExe.exe / works-host.exe
+- hxxps[:]//dir.sonikjp[.]org/microsoft_store/download/version/93.11.1/2fa_code_engine.exe - Wave-1 2FA Code Engine installer URL
+- hxxps[:]//pub.futsalbandung[.]org/forums/lib.dll - Rotated Wave-1 payload URL associated with 2FA Code Engine
+- hxxps[:]//yg2gh9erfyh5f4g[.]top/files/1794578845664_4906ece8_2fa2610GoGit.ps1 - Stage-2 PowerShell stager URL (Task tsk_e95932a84a16d0e8)
+- hxxps[:]//yg2gh9erfyh5f4g[.]top/files/1795077911352_9c1359b2_gasdk.ps1 - Stage-2 PowerShell stager URL
+- hxxps[:]//fruwertrwasq23[.]top/files/1795077911352_9c1359b2_gasdk.ps1 - Stage-2 PowerShell stager URL on co-hosted gateway
+- hxxps[:]//lodercheck[.]xyz/g.php - Stage-2 trojanized GitHub Desktop archive URL (github_cliner.zip)
+- hxxps[:]//lodercheck[.]xyz/boost.zip - Stage-2 trojanized Boost Note archive URL
+- hxxp[:]//lodercheck[.]xyz/c - Earlier Stage-2 staging endpoint serving script.ps1
+- hxxps[:]//lodertech[.]xyz/ghx/ - Stage-2 C2 endpoint polled by Boost Note and GitHub Desktop implants
+- hxxps[:]//lodereservehost[.]xyz/ghx/ - Stage-3 reserve C2 endpoint polled by tampered Fileside implant
+- hxxps[:]//github[.]com/Mikepreston1/pssw13/releases/download/tettjs/boost-2fa-Go.zip - Stage-2 Boost Note archive URL
+- hxxps[:]//github[.]com/Mikepreston1/pssw13/releases/download/tettjs/fileside.zip - Stage-3 reserve Fileside archive URL fetched by "Резерв лодер_JS"
+- hxxps[:]//github[.]com/Mikepreston1/pssw13/releases/download/tettjs/Ext.zip - Co-hosted ExtExe installer archive URL
+
+SHA-256 HHASHES:
+
+Stage-1 Microsoft Store ASAR archives and extracted JavaScript bundles:
+
+- 4ba18b299a6168cda2b9a216b733d52ad0f4b8661e9a745a12827bc6f0591e1d - Velora Auth bundled out/main/index.js (electron-service-node core payload)
+- b982a89e9d6e6c72e9d991b87def4822b9e4c2605f1d2715058e85e15d643226 - Vespera Auth bundled out/main/index.js
+Stage-1 Microsoft Store executables and loaders:
+
+- 30817f6a204df51da52c3830309eba8a39aa879ac44742db0dfbe07d3185bf2d - Vespera Auth.exe v1.4.2.0 (Store ID 9nd3qbr2cz92)
+- b2040efbb0291451314ba4821eb412f7f2a061a88a99c830afe1621ea7d19904 - Ascalora.exe v1.4.4.0 (Store ID 9p95dxd16db6)
+- e27d133c3b29c1a0c0eca19b56dbb1db2f731db5c7b6dd3e7acacfdf49615cd3 - 2fa_code_engine.exe v93.11.1 installer (Store ID XP8C94NJ9JQ6B9; signed by FILIP KOZJAK)
+- 65bb68bc934757abeece91a377d528e4fb1960e9da5f781ee5776b2f6be18c25 - 2FA Code Engine.exe installed Go/Wails loader (signed by FILIP KOZJAK)
+
+Stage-2 PowerShell scripts and primary /ghx/ Electron implants:
+
+- ab0bf52dd02d0264acd22f7ce916c1d90f7490f09a81bbe81684ca1fe4e40860 - 2fa2610GoGit.ps1 (Active Task tsk_e95932a84a16d0e8; Velora Auth stager fetching boost-2fa-Go.zip)
+- 0d4312e2184f5f27ac53e55d2b8a25caa0aa3a59c3a910cff25d764a1c135f2f - 2fa2610BiGit.ps1 (Active Task tsk_3901cc48747a4c6d; Vespera Auth stager)
+- e802167f923c0a8e8359ee64e1fc14b50c2d4876e04878ac0004dc47097ce52b - ascora-26-10.ps1 (Active Task tsk_be950468edaf76a0; Ascalora stager)
+- 1ca8c72f48e368693852ce983dec7f4a2f978790c9a5e4eaa6584f7d4523bd8c - resources\app\main.js (trojanized GitHub Desktop entrypoint polling lodertech[.]xyz/ghx/)
+- 4d581c832b75253cc680d7bec7224df32a5b11f63b8c0e60582da3d80353d038 - resources\app\index.js (malicious Boost Note entrypoint polling lodertech[.]xyz/ghx/)
+- aa50f395035157b0922d1e2109788a2055e57d3e4084aaad5781b26a7946f1ff - boost-2fa-Go.zip (trojanized Boost Note archive on Mikepreston1/pssw13)
+- 0476d29bf44a0121c283695ed09fecc41fcdacac7c85956d3ed42ff7b125d3f1 - boost.zip (trojanized Boost Note archive on lodercheck[.]xyz)
+
+Stage-3 "Резерв лодер_JS" eval() payload and reserve Fileside /ghx/ implant:
+
+- 174a47de7119037a3bc1b7477e33dfdf650fa646b440e529370604ad13bf4727 - fileside.zip (tampered Fileside 1.9.6 archive on Mikepreston1/pssw13)
+- b7dd7a743f200722a05f695ca184fe62cea437b83f86ba44cba610bf32322795 - app/main.js (modified Fileside entrypoint polling lodereservehost[.]xyz/ghx/)
+
+Co-hosted ExtExe / works-host Chrome and Edge extension downloader builds:
+
+- e1614d9f876afc3f33f1d17ed397681deba8ea445fd80dc1a55dd74a67e0ea4d - ExtExe.exe (unsigned .NET x64 extension installer)
+- 49220aead893ebecb52f7793c80ccdfb4610638c94abd5aacac2c9195d04acd2 - works-host.exe (native messaging downloader)
+- 9366c4eda0485215e0544534a4236d7ed21d1855326c05ba58fccb49566d1191 - background.js (DocFolio 2.8.1 extension service worker)
+- 7c7e9c9e1155af7e1ef607c4c5463d928616cdc2940f57b895a6cd2738028b68 - manifest.json (DocFolio 2.8.1 Manifest V3 definition)
+- 46d64a9f7399d7ce847b9523bff8a243fcb5e00bbd49a742100bca880a6b88ba - ExtExe.exe (pre-release build)
+- bfd0d0d30a422d7531416ecbe03f454b949cf127e4c2258165bbaedc5e7afa77 - works-host.exe (pre-release build)
