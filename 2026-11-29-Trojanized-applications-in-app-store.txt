@@ -4,6 +4,11 @@ AUTHORS:
 
 - Joshua Nikolson, Jonny Westfall, Guy Weiner, Guy Singer, Gabriel Sestieri, Taylor Chapman
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/telegram-c2-ugcPost-7533301855234371584-ZWwc/
+- https://x.com/Unit42_Intel/status/2127536165737611564
+
 NOTES:
 
 - We recently discovered four Trojanized apps published in the Microsoft Store from September through November 2026.
