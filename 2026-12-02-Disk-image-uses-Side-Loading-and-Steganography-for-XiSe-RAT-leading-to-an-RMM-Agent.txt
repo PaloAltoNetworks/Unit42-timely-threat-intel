@@ -7,3 +7,97 @@ AUTHORS:
 NOTES:
 
 - Unit 42 observed a disk image named "Monthly SOA.img" which is a Statement of Account lure, distributed through an online messaging and communications app in November 2026.
+- The image contains a package that uses DLL side-loading with the following files:
+  -- A legitimate, validly signed executable renamed PDF2-page.exe
+  -- An attacker-supplied malicious DLL named libcef.dll, which the executable side-loads
+  -- A PNG image named 33bbf5a.cat that hides the shellcode
+- The executable is legitimate software, so its signature and hash do not indicate malicious activity on their own.
+- The malicious libcef.dll is a Rust loader that rebuilds shellcode from the red channel of the PNG's pixels.
+  -- The shellcode decrypts and runs a remote access trojan that calls itself "Xise," so we've nicknamed this "XiSe RAT."
+- XiSe RAT connects to 202.61.160[.]251 over TCP port 5788 with a custom encrypted protocol.
+- XiSe RAT bypasses User Account Control (UAC) with the CMSTPLUA COM interface and persists through the Run registry key.
+- Within seconds of infection, XiSe RAT downloads and silently installs a maliciously configured ManageEngine Endpoint Central agent.
+  -- ManageEngine is a legitimate endpoint management platform
+  -- The agent enrolls into an attacker-controlled Endpoint Central server at 156.234.7[.]141:8383.
+  -- This gives the attackers remote desktop and remote management of the host through legitimate, signed software, separate from the RAT.
+
+DETAILS:
+
+- Opening the .img file mounts it as a virtual CD-ROM drive, so the files inside do not carry the Mark-of-the-Web.
+- PDF2-page.exe is a renamed copy of a legitimate 32-bit executable file.
+  -- It loads a malicious DLL named libcef.dll from its own folder.
+- The malicious DLL is a 32-bit Rust DLL.
+  -- The DllMain entry point does nothing, so the malicious code only runs when the executable calls one of the DLL's exported functions.
+  -- It exports more than 54,000 functions, mostly Windows API names with random letters inserted (for example, AADTBAcqhuireTokben).
+- The file 33bbf5a.cat is not a Windows catalog file. It is a 239x239 PNG image.
+  -- The DLL reads each pixel through GDI+, keeps the red values and base64-decodes them into shellcode.
+  -- The shellcode runs from memory allocated with read-write-execute protection.
+- The shellcode decrypts itself with an xorshift-based XOR routine, then loads the XiSe RAT implant in memory.
+  -- XiSe RAT resolves Windows APIs by hash and decrypts an AES-256-GCM configuration block that starts with "XCS1".
+  -- It stores its configuration as XISE_* environment variables, including:
+     --- XISE_SERVER_ADDRESS=202.61.160[.]251 and XISE_SERVER_PORT=5788
+     --- XISE_CONFIG_PATH=C:\ProgramData\Xise
+     --- XISE_UAC=1, XISE_CMSTPLUA=1 and XISE_PERSIST_COPY=1
+     --- XISE_DEFAULT_GROUP and XISE_DEFAULT_REMARK set to 默认 (Chinese for "default")
+- C2 traffic is raw TCP, without TLS or HTTP:
+  -- Each message starts with the ASCII tag QMSG followed by a 4-byte length.
+  -- Both sides exchange XISEHS handshake messages that carry an ECDH P-256 public key (ECK1).
+  -- All later messages are AES-GCM encrypted XISEEG records.
+- XiSe RAT starts itself again at high integrity through dllhost.exe with the CMSTPLUA COM object:
+  -- C:\Windows\SysWOW64\dllhost.exe /Processid:{3E5FC7F9-9A51-4367-9063-A120244FBEC7}
+  -- This UAC bypass only works if the logged-on user is a local administrator.
+- For persistence, it copies its files to C:\Users\Public\ and renames the executable UserOOBEBrokeu.exe.
+  -- The name is one letter off from the Windows binary UserOOBEBroker.exe.
+  -- The Run value "Microsoft OfficeI" points to this copy.
+- The elevated process then runs a single cmd.exe command line to install the ManageEngine agent:
+  -- curl retrieves hxxps[:]//xy2-1469461062.cos.ap-jakarta.myqcloud[.]com/111a.zip and saves it to C:\111a.zip
+  -- tar extracts the archive to the C:\111a\ folder, then the command deletes C:\111a.zip
+  -- msiexec silently installs C:\111a\UEMSAgent.msi with the transform file C:\111a\UEMSAgent.mst
+  -- The MSI is an unmodified ManageEngine installer.
+  -- The attacker's server settings are in UEMSAgent.mst and DCAgentServerInfo.json.
+- The agent enrolls into an attacker-controlled Endpoint Central server:
+  -- Server name DESKTOP-74QBDFT, 156.234.7[.]141, HTTPS port 8383
+  -- The server reports a Simplified Chinese edition of Windows 10 Pro.
+  -- The root CA certificates in the package were generated on 2026-10-11, so the server has existed since at least that date.
+- The attackers' server can then push more ManageEngine modules, including kernel drivers that protect the agent's folder and make manual removal harder.
+
+INDICATORS:
+
+File hashes:
+
+- fc8b511833bbaa038a05c9e3e1029668919ffe689e7538b4202c51481288cbc9 (Monthly SOA.img)
+- cc7440749985cce9f18a09af42fb16685e676dda677d06a77e51ee3b2676ed03 (libcef.dll)
+- 124ba34cb2fd1ce70151bb385d9964862c7f7412692e114ac63259a4c3d0865a (33bbf5a.cat, PNG)
+- 3e9d33be95175da96bfd2fc2db8634eac18173828e04c4e17caf7d4cf73a84dd (shellcode decoded from the PNG)
+- ae3727e78af71b154e3f419704db90b6c4a06498f5ff62740285c22ffcab127a (decrypted XiSe RAT shellcode)
+- 180195558475b32abedb88b3103c06ee464148809986b78de32d8fdba897c516 (TA configured UEMSAgent.mst)
+- 35cd7b4426ad21437488e165fc722a2787764442f54fd78ba9398a83ab835f39 (TA configured DCAgentServerInfo.json)
+
+Command and control server info:
+
+- tcp[:]//202.61.160[.]251:5788/ (XiSe RAT C2 traffic)
+- hxxps[:]//156.234.7[.]141:8383/ (attacker-controlled ManageEngine Endpoint Central server, Subject Alternative Name from certificate: DESKTOP-74QBDFT)
+
+URL hosting the ManageEngine agent package:
+
+- hxxps[:]//xy2-1469461062.cos.ap-jakarta.myqcloud[.]com/111a.zip
+
+File names and paths:
+
+- Monthly SOA.img
+- PDF2-page.exe, libcef.dll, 33bbf5a.cat
+- C:\Users\Public\UserOOBEBrokeu.exe
+- C:\Users\Public\libcef.dll
+- C:\Users\Public\33bbf5a.cat
+- C:\ProgramData\Xise\
+- C:\111a.zip and C:\111a\
+
+Registry:
+
+- HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Microsoft OfficeI (Value: C:\Users\Public\UserOOBEBrokeu.exe)
+- HKLM\SOFTWARE\WOW6432Node\AdventNet\DesktopCentral\DCAgent\ServerInfo (DCServerIPAddress 156.234.7[.]141, DCServerName DESKTOP-74QBDFT)
+
+Other indicators:
+
+- C2 protocol strings sent in cleartext: QMSG, XISEHS, ECK1, XISEEG
+- Loader internal name: 0c553c7ac3bc.dll
