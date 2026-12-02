@@ -1,0 +1,9 @@
+2026-12-02 (Wednesday): Disk Image Uses DLL Side-Loading and Steganography for XiSe RAT Leading to RMM Agent
+
+AUTHORS:
+
+- Nikhil Godishela, Abhiram Patiballa
+
+NOTES:
+
+- Unit 42 observed a disk image named "Monthly SOA.img" which is a Statement of Account lure, distributed through an online messaging and communications app in November 2026.
