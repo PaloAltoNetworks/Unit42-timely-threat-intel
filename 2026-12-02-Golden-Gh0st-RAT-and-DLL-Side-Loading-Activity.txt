@@ -1,0 +1,84 @@
+2026-12-02 (Wednesday): Golden Gh0st RAT and DLL Side-Loading Activity
+
+AUTHORS:
+
+- Gabriel Sestieri, Guy Singer, Joshua Nikolson
+
+NOTES:
+
+- Between Nov. 25 and Nov. 27, 2026, Unit 42 observed a multi-stage Golden Gh0st RAT intrusion featuring two post-exploitation DLL side-loading chains and a live Stage-2 evasion pivot.
+  - Initial delivery was a link from a source impersonating a support-ticket (domain: screenshots3.s[.]gy) redirecting to a cloud-hosted executable disguised as an image file (Image2026112567441.com).
+  - The primary Golden Gh0st RAT (QMWeiyun.exe side-loading QW.AK) maintained interactive WebSocket C2 to app.probref[.]com (35.77.228[.]201:5188) and dropped a secondary side-loading kit (QQMusicSvr.exe + Music.pea) that downloaded a VShell v4 payload into memory from music.qwiktees[.]com (110.173.53[.]98:80).
+  - When endpoint security quarantined the attacker's QtsUpdater.exe Stage-2 host on write, the operator pivoted to a renamed legitimate browser utility (cookie_exporter.exe as msedge.exe) side-loading a previously unseen signed msedge.dll, spawning "svchost.exe 201 0".
+
+CHAIN OF EVENTS:
+
+- Initial link (domain: screenshots3.s[.]gy) --> executable with a .com file extension dropper --> QMWeiyun.exe + QW.AK (Golden Gh0st RAT) --> WebSocket C2 (app.probref[.]com:5188)
+- Secondary branch (Nov. 25): QMWeiyun.exe --> QQMusicSvr.exe + Music.pea --> music.qwiktees[.]com:80 (4.43 MiB VShell v4 payload in memory)
+- Stage-2 pivot (Nov. 27): QMWeiyun.exe --> QtsUpdater.exe quarantined --> 18-second pivot to renamed cookie_exporter.exe (msedge.exe) + msedge.dll --> msedge.exe 100 <pid> --> msedge.exe 200 0 --> svchost.exe 201 0
+
+TIMELINE (UTC):
+
+- 2026-11-25 18:12:25 - 18:13:35: A link in a support ticket redirects through screenshots3.s[.]gy, and the browser downloads Image2026112567441.com from hxxps[:]//storage.googleapis[.]com/qm02bc/Image2026112567441.com.
+- 2026-11-25 18:13:47: Image2026112567441.COM drops QMWeiyun.exe, QW.AK and QMWeiyun.dat in %LOCALAPPDATA%\Microsoft\QMWeiyun\Update\temp_20261125_28fb@2026\.
+- 2026-11-25 18:14:06: QMWeiyun.exe runs and side-loads QW.AK, writes C:\ProgramData\tor.dat, copies its files to C:\Users\[username]\Music\81DDE99A@2026\ and sets Run value QMWeiyunUpdat.
+- 2026-11-25 18:16:14: QMWeiyun.exe opens an interactive C2 channel to app.probref[.]com at 35.77.228[.]201 over TCP port 5188.
+- 2026-11-25 19:01:16: Through that channel, the operator drops QQMusicSvr.exe, Music.pea and QQMusicSvr.dat in C:\Users\Public\musickk\.
+- 2026-11-25 19:01:45: QQMusicSvr.exe side-loads Music.pea, sets Run value QQMusicSvrUpdat and downloads a 4.43 MiB payload into memory from music.qwiktees[.]com at 110.173.53[.]98 over TCP port 80.
+- 2026-11-27 15:01:03: QMWeiyun.exe restarts from its Run value and reconnects to app.probref[.]com.
+- 2026-11-27 15:02:03 - 15:02:05: The operator drops QtsUpdater.exe, QtsVFS.dll and Qts.dat in C:\Users\Public\QTS1127\. Endpoint protection quarantines QtsUpdater.exe two seconds later.
+- 2026-11-27 15:03:13 - 15:04:03: The operator writes QtsUpdater.exe twice more, the second time as QtsUpdater.dll. Endpoint protection removes both.
+- 2026-11-27 15:04:15: The operator deletes QtsVFS.dll, Qts.dat and the C:\Users\Public\QTS1127\ folder.
+- 2026-11-27 15:04:33: 18 seconds later, QMWeiyun.exe drops msedge.exe (a renamed cookie_exporter.exe), msedge.dll and msedge.dat in C:\Users\Public\ME\.
+- 2026-11-27 15:04:47 - 15:04:49: msedge.exe side-loads msedge.dll, copies all three files to C:\ProgramData\Microsoft Edge\Edge\, sets Run value Microsoft Edge and runs the commands below. Endpoint protection then stops msedge.exe and QMWeiyun.exe, and the host is isolated. No further C2 traffic was seen.
+
+- Defenders can look for:
+
+  -- Support-ticket or chat lures using shortener subdomain screenshots3.s[.]gy redirecting to Google Cloud Storage buckets serving .com or .scr executables.
+  -- Microsoft Edge or cookie_exporter.exe binaries running from C:\Users\Public\ME\ or C:\ProgramData\Microsoft Edge\Edge\ instead of C:\Program Files (x86)\Microsoft\Edge\Application\.
+  -- Image-load events where executables load unsigned or third-party-signed PE DLLs disguised with non-standard extensions (such as .AK or .pea) from %LOCALAPPDATA% or C:\Users\Public\.
+  -- Any process (including WmiPrvSE.exe children) passing numeric watchdog arguments "100 <pid>" or "200 0", or spawning svchost.exe with argument "201 0" from a parent other than services.exe.
+  -- Hidden or newly created directories matching %LOCALAPPDATA%\Microsoft\*\Update\temp_*@2026\ or %USERPROFILE%\Music\*@2026\ alongside C:\ProgramData\tor.dat and oihtq.uqv.
+  -- Registry Run values named QMWeiyunUpdat, QQMusicSvrUpdat or Microsoft Edge pointing into %LOCALAPPDATA%, C:\Users\Public\ or C:\ProgramData\.
+
+INDICATORS:
+
+SHA-256 hashes of malicious droppers and side-loaded modules:
+
+- c95704e85c1b079f1b00bb3fd28f1911b627348abf56897cc1fcae1511df82bc - Image2026112567441.com (Stage-1 signed .NET downloader disguised as an image file)
+- c015f929bc45afdd2dc075b034e6b74e5f33c6ac88645c8b7f723e2a0de3b0ca - QW.AK (64-bit Golden Gh0st Loader PE DLL disguised with a .AK extension)
+- a64cd8f5594be84c69a5e40d0d8f38504e962f0d797668c61900304794e5ed3e - QMWeiyun.exe (Re-signed executable used to side-load QW.AK)
+- 35105475bace22505307429e5a5c7264cfb2f8141da64d3bdee0784ae23e6a23 - msedge.dll (Previously unseen 64-bit Stage-2 loader DLL (signed with an abused third-party certificate) side-loaded by renamed cookie_exporter.exe)
+- 7458d0bdbb272f69abd024bf3bff24d0e595dd86a66d58a5ab6b4975d6003481 - Music.pea (Unsigned 32-bit PE DLL disguised with a .pea extension; connects to music.qwiktees[.]com)
+Legitimate or third-party-signed binaries abused as DLL side-loading hosts (not inherently malicious on their own - hunt by non-standard path and command line):
+- 1f5909d4419c75892bcac6285c76e14342d5f97b3c4ab00fe02ca4a8ac897105 - cookie_exporter.exe renamed to msedge.exe (Legitimate Microsoft Corporation binary from Microsoft Edge version 147.0.3912.72. Do not block globally by hash without path context)
+- 33a5f646d871624b12833b34a92631788400ba42588abc4835f7f96a705a7089 - QQMusicSvr.exe (32-bit executable used to side-load Music.pea; abused side-loading host; verify before blocking globally)
+
+Payload delivery URL and redirector:
+
+- screenshots3.s[.]gy (URL shortener subdomain redirecting from lures impersonating support-tickets to Stage-1 payloads)
+- hxxps[:]//storage.googleapis[.]com/qm02bc/Image2026112567441.com
+Command and control server info:
+- app.probref[.]com - 35.77.228[.]201:5188 (Stage-1.5 Golden Gh0st RAT WebSocket C2)
+- music.qwiktees[.]com - 110.173.53[.]98:80 (Secondary C2 contacted by QQMusicSvr.exe / Music.pea - IP address concurrently hosts an active VShell v4 staging and C2 server)
+
+File names and paths:
+
+- %LOCALAPPDATA%\Microsoft\QMWeiyun\Update\temp_20261125_28fb@2026\QMWeiyun.exe (Stage-1.5 side-loading host)
+- %LOCALAPPDATA%\Microsoft\QMWeiyun\Update\temp_20261125_28fb@2026\QW.AK (Golden Gh0st Loader PE DLL)
+- %LOCALAPPDATA%\Microsoft\QMWeiyun\Update\temp_20261125_28fb@2026\QMWeiyun.dat (Encrypted Golden Gh0st RAT payload)
+- C:\Users\[username]\Music\81DDE99A@2026\ (Backup kit directory pattern)
+- C:\ProgramData\tor.dat (Infection marker file)
+- C:\Users\Public\musickk\QQMusicSvr.exe (Secondary side-loading host)
+- C:\Users\Public\musickk\Music.pea (Side-loaded PE DLL for music.qwiktees[.]com)
+- C:\Users\Public\musickk\QQMusicSvr.dat (5,258-byte secondary stager container)
+- C:\Users\Public\ME\msedge.exe (Staged Microsoft cookie_exporter.exe)
+- C:\Users\Public\ME\msedge.dll (Staged Stage-2 loader DLL)
+- C:\Users\Public\ME\msedge.dat (Encrypted Stage-2 payload container)
+- C:\ProgramData\Microsoft Edge\Edge\msedge.exe (Installed Stage-2 side-loading host)
+- C:\ProgramData\Microsoft Edge\Edge\msedge.dll (Installed Stage-2 loader DLL)
+- C:\ProgramData\Microsoft Edge\Edge\msedge.dat (Installed Stage-2 encrypted payload)
+Persistence Artifacts:
+- HKCU\Software\Microsoft\Windows\CurrentVersion\Run\QMWeiyunUpdat (Stage-1.5 persistence value)
+- HKCU\Software\Microsoft\Windows\CurrentVersion\Run\QQMusicSvrUpdat (Secondary HTTP C2 persistence value)
+- HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Microsoft Edge (Stage-2 persistence value executing "C:\ProgramData\Microsoft Edge\Edge\msedge.exe" 200 0)
