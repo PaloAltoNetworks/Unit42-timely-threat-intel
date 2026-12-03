@@ -4,10 +4,15 @@ AUTHORS:
 
 - Gabriel Sestieri, Guy Singer, Joshua Nikolson
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/goldengh0st-dllsideloading-ugcPost-7534032422590672896-d80P/
+- https://x.com/Unit42_Intel/status/2128266735216218615
+
 NOTES:
 
 - Between Nov. 25 and Nov. 27, 2026, Unit 42 observed a multi-stage Golden Gh0st RAT intrusion featuring two post-exploitation DLL side-loading chains and a live Stage-2 evasion pivot.
-  - Initial delivery was a link from a source impersonating a support-ticket (domain: screenshots3.s[.]gy) redirecting to a cloud-hosted executable disguised as an image file (Image2026112567441.com).
+  - Initial delivery was a link from a source impersonating a support ticket (domain: screenshots3.s[.]gy) redirecting to a cloud-hosted executable disguised as an image file (Image2026112567441.com).
   - The primary Golden Gh0st RAT (QMWeiyun.exe side-loading QW.AK) maintained interactive WebSocket C2 to app.probref[.]com (35.77.228[.]201:5188) and dropped a secondary side-loading kit (QQMusicSvr.exe + Music.pea) that downloaded a VShell v4 payload into memory from music.qwiktees[.]com (110.173.53[.]98:80).
   - When endpoint security quarantined the attacker's QtsUpdater.exe Stage-2 host on write, the operator pivoted to a renamed legitimate browser utility (cookie_exporter.exe as msedge.exe) side-loading a previously unseen signed msedge.dll, spawning "svchost.exe 201 0".
 
