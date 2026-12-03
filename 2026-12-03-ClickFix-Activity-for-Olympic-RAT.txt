@@ -4,6 +4,11 @@ AUTHORS:
 
 - Jonny Westfall, Alex Payne
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/olympicrat-clickfix-ugcPost-7534363359119446017-7_8j/
+- https://x.com/Unit42_Intel/status/2128597669211787733
+
 NOTES:
 
 - A German-language phishing campaign is actively distributing Olympic RAT, utilizing fake banking and tax-portal "master data confirmation" lures targeting German-speaking victims.
