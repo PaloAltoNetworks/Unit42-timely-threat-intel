@@ -1,0 +1,103 @@
+2026-12-03 (Thursday): German ClickFix Lures Push Olympic RAT
+
+AUTHORS:
+
+- Jonny Westfall, Alex Payne
+
+NOTES:
+
+- A German-language phishing campaign is actively distributing Olympic RAT, utilizing fake banking and tax-portal "master data confirmation" lures targeting German-speaking victims.
+
+- Instead of standard malicious attachments, the campaign uses a ClickFix / File Explorer social engineering technique that tricks victims into pasting an obfuscated PowerShell command directly into the Windows File Explorer address bar (Win+E -> Ctrl+L -> Ctrl+V -> Enter), spawning powershell.exe directly from explorer.exe.
+
+- The PowerShell loader employs browser-cache smuggling: it makes zero network requests, instead using .NET reflection to carve a Base64-encoded Stage 1 executable directly out of local browser caches and dropping it as %LOCALAPPDATA%\Microsoft\Windows\csc.exe or fsc.exe.
+
+- In observed activity across multiple hosts, this obfuscated cache-smuggling technique has demonstrated the ability to bypass active Script Engine blocking controls (generating report-only alerts rather than blocks).
+
+- Stage 1 (fsc.exe / csc.exe) is a C-based loader that enumerates 141 EDR/AV kernel drivers, bypasses UAC via PEB masquerading and a COM elevation moniker, adds Windows Defender exclusions via WMI, and retrieves the Stage 2 payload.
+
+- Stage 2 (antwan.exe) is Olympic RAT, a feature-rich C++ Remote Access Trojan internally branded as OlympicProject (Olympic 0.1.0, build tag: dope), featuring WebRTC screen viewing, hidden desktop access, keylogging, remote terminal, and in-memory module loading.
+
+DETAILS:
+
+Execution Chain Overview
+
+- Olympic RAT Infection Chain
+
+  1. Initial Access (Phishing & ClickFix Lure)
+    - German phishing email subject: "Action needed: Master data confirmation essential for your banking"
+    - Victim directed to a page impersonating tax/document portal (abgabenportal[.]de)
+    - Webpage silently caches a Base64-encoded payload in the browser cache
+    - Fake "Document cannot be opened?" instructions attempt to trick victim into running PowerShell via explorer.exe
+
+  2. Browser-Cache Smuggling Loader (PowerShell via explorer.exe)
+    - Zero network footprint (evades PowerShell download-cradle detections and some Script Engine blocks)
+    - Obfuscated via ASCII char arrays and .NET Reflection (System.IO.File::WriteAllBytes, Convert::FromBase64String)
+    - Scans browser Cache_Data / Firefox cache2 entries (6 major browsers) for files between 600 KB and 800 KB
+    - Carves a Base64 payload bounded by markers (bTgQcBpv and mX6o0lBw)
+    - Drops and executes Stage 1 at %LOCALAPPDATA%\Microsoft\Windows\csc.exe and/or fsc.exe
+    - Displays German decoy message: "Systempruefung abgeschlossen. Dokumentfreigabe erteilt." (System check complete. Document approval granted.)
+
+  3. Stage 1 Loader (fsc.exe / csc.exe — 64-bit C PE)
+    - Anti-Analysis: Sleep(1200ms) timing check, AES-256-CTR strings, djb2 API hashing, XOR DLL names
+    - Defense Evasion:
+      - Maps ntoskrnl.exe to scan for 141 EDR/AV kernel drivers (Defender, CrowdStrike, SentinelOne, etc.)
+      - UAC Bypass: Patches PEB to masquerade as explorer.exe + COM Elevation Moniker
+      - Adds APPDATA, LOCALAPPDATA, and TEMP exclusions to Windows Defender via WMI
+    - Payload Delivery: Downloads Stage 2 via WinHTTP (HTTPS) using custom X-Storage-Key header
+
+  4. Stage 2 RAT (antwan.exe — Olympic RAT / "OlympicProject" 64-bit C++ PE)
+    - Configuration: Embedded in custom .olcfg PE section (OCFG magic header)
+    - Persistence & Identity: DPAPI-encrypted device ID/token stored in HKCU\Software\OlympicProject\Identity
+    - C2 Comms: Persistent WebSocket (/ws/publisher) on port 8080 (fallback 8787) + cert-pinned TLS
+    - Reconnaissance: Collects hardware ID, OS version, geolocation (with country-blocking policy), and full browser inventory
+    - Capabilities:
+      - WebRTC live screen viewing & Hidden Desktop interaction (libdatachannel / libjuice)
+      - Input logging (keylogger), clipboard access, and interactive remote terminal
+      - File manager, file transfer, URL downloads, and process management
+      - In-memory module loader (/api/modules/catalog & /api/modules/pins) and self-removal
+
+Key Operational Highlights
+
+- Social Engineering & Lure Mechanics: Victims receive urgent German-language emails requesting master data confirmation to avoid service restrictions. Clicking the link leads to a fraudulent portal (abgabenportal[.]de) that downloads a decoy PDF and presents a pop-up instructing the user to copy a "file path" and execute it via the File Explorer address bar—launching obfuscated PowerShell commands directly via explorer.exe.
+
+- Evasive Staging (Browser-Cache Smuggling): By staging the Base64-encoded executable inside normal web traffic cached by the browser, powershell.exe never initiates an outbound network connection. The script uses .NET reflection (System.IO.File::WriteAllBytes and Convert::FromBase64String) to extract the payload bounded by bTgQcBpv and mX6o0lBw from Chromium Cache_Data or Firefox cache2 entries (filtered to 600–800 KB, sorted by most recent). It then drops and executes the binary masquerading as %LOCALAPPDATA%\Microsoft\Windows\csc.exe or fsc.exe, while displaying a German reassurance message ("Systempruefung abgeschlossen. Dokumentfreigabe erteilt."). In observed cases, this obfuscation allowed multiple ClickFix script executions to evade active Script Engine blocking, triggering report-only telemetry and requiring manual containment.
+
+- Aggressive Defense Evasion (Stage 1): Before fetching the final RAT, the Stage 1 loader actively neutralizes host defenses. It uses dbghelp.dll symbol APIs to inspect loaded kernel drivers against an encrypted list of 141 security products, elevates privileges silently by spoofing explorer.exe in its Process Environment Block (PEB), and abuses WMI (MSFT_MpPreference.Add) to exclude user-writable directories from Windows Defender.
+
+- Modular Surveillance & Control (Stage 2): The final payload (Olympic RAT / OlympicProject) is compiled with MSVC 14.52 and statically links OpenSSL, libdatachannel, libjuice, and usrsctp. It operates as a full-featured RAT capable of covertly interacting with a hidden desktop, streaming the victim's screen over WebRTC, logging keystrokes, and dynamically fetching hash-verified modules directly into memory.
+
+INDICATORS:
+
+IP Address:
+
+- 193.32.204[.]47 (Stage 2 Olympic RAT C2) 
+
+Domains:
+
+- abgabenportal[.]de (Phishing / ClickFix lure portal)
+- unostroagesdeel[.]cc (Stage 1 payload hosting)
+
+URLs:
+
+- hxxps[:]//abgabenportal[.]de/dok-fish-markt[.]html
+- hxxps[:]//unostroagesdeel[.]cc/files/antwan[.]exe 
+- hxxp[:]//193.32.204[.]47:8080/ws/publisher 
+- hxxp[:]//193.32.204[.]47:8787 
+
+Network / HTTP Artifacts:
+
+- Custom Header (Stage 1): X-Storage-Key: 3k!NymAfw,12>XrK
+- C2 Module Endpoints (Stage 2): /api/modules/catalog, /api/modules/pins
+
+Host / File / Registry Artifacts:
+
+- Stage 1 Dropper: 05398780800e72e083c2f7c05004d075eef8539aea2c240481d3e95ee5f9912d 
+- Stage 2 Olympic RAT (antwan.exe): 4e32cebb40568d4c1475c9464bbea58ba90fac915f4eb8a4e2e5378d68117860
+- Stage 1 Drop Paths: %LOCALAPPDATA%\Microsoft\Windows\csc.exe, %LOCALAPPDATA%\Microsoft\Windows\fsc.exe
+- Stage 1 Status Marker: %APPDATA%\Roaming\k3byy7aj (contains {"status":"ok"})
+- Stage 2 Registry Key: HKCU\Software\OlympicProject\Identity (Value: Record)
+- Stage 2 Mutex: Global\OlympicIdentity-<UserSID>
+- Stage 2 PE Section: .olcfg (Magic bytes: OCFG, Build tag: dope)
+- Cache-Smuggling Delimiters: bTgQcBpv (start) and mX6o0lBw (end)
+- Decoy Console String: Systempruefung abgeschlossen. Dokumentfreigabe erteilt.
