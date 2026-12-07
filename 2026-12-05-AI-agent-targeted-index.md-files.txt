@@ -4,6 +4,11 @@ AUTHORS:
 
 - Shehroze Farooqi, Beliz Kaleli, Nabeel Mohamed, Billy Melicher, Jingwei Fan, Oleksii Alex Starov
 
+LINKS:
+
+- https://www.linkedin.com/posts/a-campaign-on-500-domains-tries-to-trick-ugcPost-7535757573996802048-gCj5/
+- https://x.com/Unit42_Intel/status/2129991885393436913
+
 REFERENCES:
 
 - https://unit42.paloaltonetworks.com/ai-agent-prompt-injection/
