@@ -1,0 +1,47 @@
+2026-12-07 (Monday): Rust LLM-Agent Stealer with Telegram Exfiltration
+
+AUTHOR(S):
+
+- Jingwen Shi, Mark Lim, Gaurav C G, Tyler Halfpop, Ashutosh Chitwadgi
+
+NOTES:
+
+- We identified and analyzed any.exe, a Rust-based Windows stealer that wraps a classic wallet- and browser-extension-folder exfiltration routine behind LLM tool-calling round trip(s) to Groq's OpenAI-compatible API.
+
+DETAILS:
+
+- The malware runs two near-identical pipelines, each independently executing the LLM-gated routine against a hardcoded target: the Exodus crypto wallet data directory (exodus.wallet) and Chromium-family browser extension storage (Local Extension Settings), where wallet extensions such as MetaMask persist data.
+- All system prompts, user prompts, and internal error strings are in Russian, consistent with the Russian-speaking commodity-stealer ecosystem that commonly targets Exodus and browser wallet extensions via Telegram-based exfiltration.
+- Two Telegram bot tokens and a Groq API key are hardcoded in the binary. As of 2026-11-30, both Telegram bots were confirmed active via a read-only getMe call, with no messages sent and no execution of the sample.
+
+AI CAPABILITIES:
+
+- The LLM is used for a single, narrow function today: turning the folder name into a zip-and-exfiltrate action via one hardcoded tool, zip_and_send_all_folders.
+-- Both pipelines expose the model to exactly one tool, so there is no model-driven targeting or decision-making in the current build.
+- The surrounding harness, however, is a general-purpose LLM agent loop: standard OpenAI-style tools/tool_calls/function schema, a running conversation history, tool-result feedback, and a bounded multi-round loop. This structure is built to support multi-step, multi-tool agentic behavior, not just a single fixed call.
+
+INDICATORS:
+
+SHA-256 HASH:
+
+- 0af1f8785ef9b6b8b9a8d94101a966c3a688736431a3663b674f24709c270684
+
+AI INDICATORS:
+
+- hxxps[:]//api.groq[.]com/openai/v1/chat/completions - LLM API endpoint used for tool-calling round trips (legitimate service, abused)
+
+- Groq API Key: gsk_PaByQfvb2fCTby05amo1WGdyb3FY0d[REDACTED]
+
+- LLM Model: qwen/qwen3.8-27b (served via Groq)
+
+
+NETWORK INDICATORS:
+
+- hxxps[:]//api.telegram[.]org/bot/sendDocument - exfiltration endpoint for zipped wallet and browser-extension data
+- Telegram Bot Token (first): 8921764342:AAEIvibL4eyC-owKHm[REDACTED] - bot ID 8921764342, username fghdfghblkdfhklobot, display name "Send", confirmed live via getMe on 2026-11-30
+- Telegram Bot Token (secondary): 9258249569:AAFyhg3gtpaSXFKn67N[REDACTED] - bot ID 9258249569, username dfgpkdfgopkdfgkhopbbot, display name "BR", confirmed live via getMe on 2026-11-30
+
+HOST INDICATORS:
+
+- Target folder name (crypto wallet): exodus.wallet
+- Target folder name (browser extension storage): Local Extension Settings
