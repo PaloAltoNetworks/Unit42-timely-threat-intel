@@ -4,6 +4,11 @@ AUTHOR(S):
 
 - Jingwen Shi, Mark Lim, Gaurav C G, Tyler Halfpop, Ashutosh Chitwadgi
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/llm-share-7535838061897830400-hl83/
+- https://x.com/Unit42_Intel/status/2130072374493987129
+
 NOTES:
 
 - We identified and analyzed any.exe, a Rust-based Windows stealer that wraps a classic wallet- and browser-extension-folder exfiltration routine behind LLM tool-calling round trip(s) to Groq's OpenAI-compatible API.
