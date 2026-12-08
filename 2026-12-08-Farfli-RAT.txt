@@ -1,0 +1,83 @@
+2026-12-08 (Tuesday): Financial Lures and DLL Side-Loading Deliver Farfli RAT
+
+AUTHORS:
+- Vlad Shteinberh, Gabriel Sestieri, Guy Singer
+
+NOTES:
+
+- Between Nov. 17 and Dec. 1, 2026, we observed an active campaign delivering a 64-bit version of Farfli RAT using financial-themed ZIP archives sent over a popular messaging platform.
+- Extracting and running the archive launches a renamed, signed third-party executable that side-loads a trojanized DLL (webview_support.dll). Instead of reading a separate payload file from disk, the DLL extracts encrypted shellcode hidden inside the host executable's Authenticode certificate overlay and decrypts it using a 32-byte XOR key.
+- The decrypted loader downloads Donut shellcode (king.bin) and a secondary archive (zip.zip) from cloud object storage (hkg.bcebos[.]com). The secondary archive drops a VBScript launcher (config.vbe) used for persistence.
+- The Donut shellcode loads the final 64-bit Farfli RAT DLL into memory. The RAT sets a logon script in the Registry for persistence, saves its configuration under HKCU\SOFTWARE\RRCfg\PH, and connects to C2 servers over TCP port 8083.
+
+CHAIN OF EVENTS:
+
+- ZIP lure (e.g., Payment_Obligation_Summary_20261123.zip) --> renamed signed executable (e.g., Laporan_Rekonsiliasi_20261201.exe) + trojanized webview_support.dll
+- webview_support.dll extracts and XOR-decrypts shellcode from host executable's certificate overlay --> copies files to %LOCALAPPDATA%\<16-hex>\ --> relaunches with --evhs=<pid>
+- Downloads king.bin (Donut shellcode) and updata/zip.zip from *.hkg.bcebos[.]com --> unpacks config.vbe, wincorlib.txt, and noder.exe to C:\Users\Public\Documents\
+- Donut shellcode loads Farfli RAT x64 DLL in memory --> sets UserInitMprLogonScript persistence --> beacons to 154.211.92[.]187:8083 and 206.238.114[.]134:8083
+
+TIMELINE (UTC):
+
+- 2026-11-19: Early wave observed using Ringkasan_Faktur_Pemasok_20261119.exe and an older build of webview_support.dll.
+- 2026-11-27: Second wave observed using Pemeriksaan_20261027_Posisi_Akun.zip and an updated webview_support.dll build using a different 32-byte XOR key.
+- 2026-12-01 05:35:00: User downloads Payment_Obligation_Summary_20261123.zip to the local transfers folder.
+- 2026-12-01 05:35:07: WinRAR extracts Laporan_Rekonsiliasi_20261201.exe and webview_support.dll into %TEMP%\Rar$EX*.rartemp.
+- 2026-12-01 05:35:08: Laporan_Rekonsiliasi_20261201.exe runs, side-loads webview_support.dll, copies both files to %LOCALAPPDATA%\2DC8F040570B1000\, modifies Internet Settings\ZoneMap, and triggers consent.exe before endpoint protection blocks execution.
+- Defenders can look for:
+  -- Financial-themed executables running from %TEMP%\Rar$EX* or %LOCALAPPDATA%\<16-hex>\ with the command-line flag --evhs=<pid> while loading webview_support.dll.
+  -- Signed executables paired with financial lure names that contain unusually large Authenticode certificate overlays.
+  -- Outbound requests to *.hkg.bcebos[.]com downloading .bin or .zip files, or outbound traffic over TCP port 8083 to unlisted IP addresses.
+  -- Creation of C:\Users\Public\Documents\config.vbe, Registry key HKCU\SOFTWARE\RRCfg\PH, or modifications to UserInitMprLogonScript pointing to config.vbe.
+  -- Named mutexes matching the C2 IP format (\Sessions\1\BaseNamedObjects\<C2_IP>).
+
+INDICATORS:
+
+SHA-256 hashes of ZIP archives:
+
+- 241803f9a35f79636bc90c652578d39a440a0b82d4d2562717e3ed51c82fdc51 - Rekap_Mutasi_Akun_20261201 (2)_4700.zip
+- 2bb216d4c5fffd89163f054f5b78d321318bb8622f927e2fbc0c7f3cef6387d7 - Payment_Obligation_Summary_20261123.zip
+
+SHA-256 hashes of trojanized side-loaded DLLs (webview_support.dll) and payloads:
+
+- 5188c5c0d2122ec5603a3fa33ed17f4c7a108244a00e105ea7f7dca397570f8e - webview_support.dll (Dec. 1, 2026 build)
+- 90c5cc85fd7557c8478739ef39e31b8fc633879201cb04b2636840a9f4863fab - webview_support.dll (Nov. 27, 2026 build)
+- dff76b0b250637af926f15814ccdd1e9b0ad998c089b68d1f1e6f6799c3c623e - webview_support.dll (Nov. 20, 2026 build)
+- ee07c101aa7cd1560ada1f6087a819c927f17eee9626c05bb3897dc17b15721b - webview_support.dll (Nov. 19, 2026 build)
+- f4d21c9e294337b6bad8eecc812ddc3f3ba09fdb6ab6a2cf9b8f7e1669a1e495 - zip.zip (Stage-2 persistence archive)
+- ca2b4c578e88cf1d6c2029f975a4fbe7788de3f1cbaeeec71ea3c337d1796330 - king.bin (Stage-3 Donut shellcode)
+- d2cc4452a5017e82368e87c4d5d5a506997070a97c48b1a948a8d85cd19fb0b2 - Farfli RAT x64 DLL (Stage-4 payload, export: sor)
+
+Signed executables abused as DLL side-loading hosts (modified with encrypted shellcode in the certificate overlay):
+
+- 9ee2beec85824cbd8c2ab3321a920f25dff4ca136fc79040b4fad1e366f43fef - Laporan_Rekonsiliasi_20261201.exe
+- bf1894b58bb0decb80c5c3f9b0f45eef522c3bb3272b59f714a4ca2fb6d03076 - Rekap_Mutasi_Akun_20261201.exe
+- 4eaaea27a076ba8f92880cc6c89b753509a073106c3965549757cada6816b01d - Ringkasan_Faktur_Pemasok_20261119.exe
+
+Staging domains and URLs:
+
+- xxkren.hkg.bcebos[.]com
+- qdxz4578.hkg.bcebos[.]com
+- hxxps[:]//xxkren.hkg.bcebos[.]com/king.bin
+- hxxps[:]//xxkren.hkg.bcebos[.]com/king134.bin
+- hxxps[:]//qdxz4578.hkg.bcebos[.]com/updata/zip.zip
+
+Command and control server info:
+
+- 154.211.92[.]187:8083 (Farfli RAT TCP C2)
+- 206.238.114[.]134:8083 (Farfli RAT TCP C2)
+
+File names and paths:
+
+- %LOCALAPPDATA%\<16-hex>\ (Staging directory pattern, e.g., %LOCALAPPDATA%\2DC8F040570B1000\)
+- C:\Users\Public\Documents\config.vbe (Persistence VBScript launcher)
+- C:\Users\Public\Documents\wincorlib.txt (Dropped staging artifact)
+- C:\Users\Public\Documents\noder.exe (Dropped staging artifact)
+
+Persistence and host artifacts:
+
+- HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment\UserInitMprLogonScript (Set to: cmd.exe /c start "" "C:\Users\Public\Documents\config.vbe")
+- HKLM\SYSTEM\ControlSet001\Control\Session Manager\Environment\UserInitMprLogonScript
+- HKCU\SOFTWARE\RRCfg\PH (Farfli RAT configuration key)
+- \Sessions\1\BaseNamedObjects\154.211.92.187 (Mutex)
+- \Sessions\1\BaseNamedObjects\206.238.114.134 (Mutex)
