@@ -1,0 +1,95 @@
+2026-12-09 (Wednesday): Fake IT-Support Scam Delivers Mister Shell RAT and EtherRAT Dropper
+
+AUTHORS:
+
+Muhammet Algan, Jonny Westfall, Alex Payne
+
+NOTES:
+
+- We observed a hands-on-keyboard social engineering intrusion where an actor impersonating IT support contacted a victim over Microsoft Teams and convinced them to launch Microsoft Quick Assist.
+- Once connected via Quick Assist, the operator downloaded two malicious, unsigned Windows Installer (.msi) packages from an Azure-hosted staging server (fpsrc-namezone.centralus.cloudapp.azure[.]com).
+- The first MSI (z2026v.msi) deployed "Mister Shell" (PanelClient.exe), an unsigned, unobfuscated Go-based remote access trojan ([mshell-v8], compiled with Go 1.22.10) that established user-level persistence and beaconed to a C2 server at 89.124.72[.]122.
+- Follow-on analysis of the Mister Shell C2 infrastructure revealed a multi-tenant, dual-tier backend (Apache/PHP operator web UI on port 80 and a Python FastAPI/uvicorn implant API on port 8080) active since at least May 2026 across at least five distinct C2 servers. Live probing confirmed hands-on-keyboard, Active Directory–focused operators who manually task domain discovery commands (nltest /dclist:, klist) within ~10 minutes of a new beacon.
+- Approximately two minutes after the first payload executed, the operator ran a second MSI (nv26.msi) acting as a stage-two EtherRAT dropper (JS/EtherRAT.A). Although endpoint controls blocked its curl.exe download of a legitimate Node.js runtime on the host, follow-on analysis of the dropped components revealed a Bring-Your-Own-Interpreter (BYOI) execution chain launching a 120,700-byte obfuscated JavaScript implant (d0eWabTbffun.xml) featuring a custom 9-opcode bytecode VM string decoder, an 11-locale CIS geofence, EtherHiding C2 resolution via Ethereum mainnet smart contract 0x15eaa861e67d1d941cd7ab79dea19b77c549ca9c (with a hardcoded fallback to the same Azure staging VM), RSA-OAEP/AES-256-CBC+HMAC-SHA256 C2 encryption, and Node.js Worker thread task execution.
+
+DETAILS:
+
+INITIAL ACCESS AND REMOTE CONTROL:
+
+Following a Microsoft Teams call/chat, the targeted user launched Microsoft Quick Assist (QuickAssist.exe) at 16:48:21 UTC and connected to Microsoft's remote assistance service, granting the threat actor interactive desktop control.
+
+Operating hands-on-keyboard through the Quick Assist WebView session, the actor downloaded two unsigned MSI installers (z2026v.msi and nv26.msi) into the user's Downloads folder from hxxps[:]//fpsrc-namezone.centralus.cloudapp.azure[.]com/files/ (172.169.234[.]136) and executed both via msiexec.exe.
+
+STAGE 1 — MISTER SHELL RAT (z2026v.msi):
+The first package (z2026v.msi, product name Panel Client, version 8.0.27833.35856, product code {2D6C114B-AEC6-EB6D-4447-0A53CF4F7E43}) installed into %LocalAppData%\PanelClient.
+
+At 16:51:50 UTC, the installer wrote HKCU\Software\Microsoft\Windows\CurrentVersion\Run\PanelClient pointing to Connect.cmd and launched cmd.exe /c Connect.cmd, which started PanelClient.exe (unsigned Go 1.22.10 binary, version info Panel Systems 1.0.7.0 internal version [mshell-v8]) at 16:51:59 UTC.
+
+PanelClient.exe immediately reinforced persistence using multiple mechanisms: -- Re-wrote the HKCU...\Run\PanelClient registry value via reg.exe and created HKCU...\RunOnce\PanelClient. -- Attempted to create a logon scheduled task via schtasks.exe /Create /TN PanelClient /SC ONLOGON /DELAY 0000:45 (blocked by endpoint protection). -- Invoked PowerShell to drop Startup folder shortcuts (PanelClient.lnk and Panel Client.lnk) in %AppData%\Microsoft\Windows\Start Menu\Programs\Startup.
+
+At 16:52:05 UTC, PanelClient.exe (Go-http-client/1.1) established outbound HTTP C2 communications with 89.124.72[.]122 on port 6080 via /php/urlblock.php (referencing http[:]//89.124.72[.]122:8080/connect), receiving an HTTP 200 response.
+
+MISTER SHELL C2 ARCHITECTURE AND ADMIN PANEL:
+
+Infrastructure & Fingerprinting: Mister Shell splits its backend across two services on the same host: an Apache/PHP operator web panel (80/tcp) and a Python FastAPI/uvicorn implant API (8080/tcp). Both /docs and /openapi.json are exposed without authentication, and GET / on port 8080 returns a distinctive JSON banner ({"service":"Panel API","docs":"/docs"}) useful for infrastructure hunting.
+
+C2 API & Operational Quirks: Implants check in and pull tasks via POST /connect, return output via /command_result (or /command_result_chunk for large data), and bulk-exfiltrate directories via /upload_folder_zip. Live probing revealed no automated initial tasking and two notable OPSEC flaws: the X-KEY authentication header is not enforced on /connect, and sequential command_id integers directly expose server-wide tasking volume (176 total commands issued on 89.124.72[.]122:8080 as of 2026-12-02 20:57 UTC).
+
+Panel Capabilities & Campaign Scale: Frontend code indexed across five C2 servers (active since at least May 2026) confirms an actively developed, multi-operator MaaS/team panel featuring:
+A built-in payload builder compiling per-affiliate (OwnerID + X-KEY) portable .exe and per-user .msi installers targeting %LocalAppData%\PanelClient.
+Multi-operator/affiliate account management and activity logging.
+Single-host and mass PowerShell execution (with mass-tasking added in August 2026).
+An interactive file manager supporting zipped bulk folder exfiltration.
+
+Observed Operator TTPs: Live interaction confirmed attentive, hands-on-keyboard operators focused on Active Directory environments. Within ~10 minutes of a new beacon (20:47 UTC check-in; first command queued at 20:57 UTC), an operator manually tasked PowerShell discovery commands—nltest /dclist: (MITRE T1018/T1482) followed by klist (MITRE T1558) to inspect cached Kerberos tickets. After receiving synthetic outputs and observing a second persona from the same egress IP, the operator ceased tasking—indicating active human review and egress IP correlation consistent with an Initial Access Broker (IAB) or ransomware pre-staging operation.
+
+STAGE 2 — EVOLVED ETHERRAT NODE.JS DROPPER AND IMPLANT (nv26.msi):
+
+Roughly two minutes after the first payload ran, the operator executed nv26.msi (manufacturer CCvnTryj, product hLYRa2Qw27, version 2.9.17.0, product code {28CFE07A-B1D1-4165-BFC7-8AF7980E2EA9}), flagged as JS/EtherRAT.A.
+
+The installer dropped three files into %LocalAppData%\71nxNvWHFeDs\ alongside a Startup folder shortcut (postinstall.lnk): -- postinstall.cmd(carries embedded correlation build ID 80268fa2-5d79-4427-bcdc-aab09d34391e) -- 1yu5iygvi.vbs (VBScript launcher executing the Node.js runtime hidden with window style 0) -- d0eWabTbffun.xml (120,700-byte obfuscated JavaScript implant disguised with an .xml extension)
+
+Bring-Your-Own-Interpreter (BYOI) Execution Chain: -- At 16:54:44 UTC, postinstall.cmd executed and called curl.exe at 16:54:50 UTC to download a legitimate Node.js v18.19.0 runtime (hxxps[:]//nodejs[.]org/dist/v18.19.0/node-v18.19.0-win-x64.zip) to %LocalAppData%\Temp\CCvnTryj_hLYRa2Qw27_11629.zip. -- Endpoint protection blocked the curl.exe download, preventing the subsequent JavaScript-based EtherRAT payload from executing on the host. -- Follow-on analysis shows that upon successful download, the BYOI chain extracts the Node.js runtime, renames node.exe to core.exe inside support_rt, polls up to 51 iterations at 4-second intervals for d0eWabTbffun.xml, and launches support_rt\core.exe against the payload via 1yu5iygvi.vbs.
+
+Obfuscation & Geofencing: -- Uses a custom 9-opcode bytecode VM interpreter (push=0, add-key=1, update-key-xor=2, xor-key=3, subtract-key=4, add-immediate=5, update-key-add=6, emit-char=7, nop=8) that decodes 224 runtime strings, replacing the obfuscator[.]io base64 array seen in October 2026 samples. -- Implements a CIS geofence checking the system locale against 11 CIS locales (ru, uk, be, kk, ky, uz, tg, tk, hy, az, mo) and self-deletes its installation directory if matched.
+
+EtherHiding C2 Resolution & Fallback: -- Resolves its active C2 via EtherHiding by querying Ethereum mainnet smart contract 0x15eaa861e67d1d941cd7ab79dea19b77c549ca9c using function selector 0x7d434425 (matching the selector from Unit 42's 2026-10-12 post) across seven public Ethereum RPC endpoints (Tenderly, Flashbots, MEVBlocker, BlastAPI, PublicNode, DRPC, Merkle), ABI-decoding the URL string and selecting the active C2 by consensus. -- Hardcoded fallback C2 is hxxps[:]//fpsrc-namezone.centralus.cloudapp.azure[.]com—the same Azure VM hosting z2026v.msi and nv26.msi.
+
+C2 Transport & Task Execution: -- Upgrades C2 transport with a 2048-bit RSA-OAEP session key exchange (hardcoded public key, exponent 010001) establishing a 64-byte session key (first 32 bytes AES-256-CBC, last 32 bytes HMAC-SHA256). -- Polls the C2 every 500 ms using randomized paths disguised as static web assets (.png, .jpg, .gif, .css, .ico, .webp) correlated with build ID 80268fa2-5d79-4427-bcdc-aab09d34391e. -- Executes received JavaScript tasks inside Node.js Worker threads via new Function() with a base64-encoded worker bootstrap wrapping the code in an async IIFE.
+
+POST-EXPLOITATION ACTIVITY:
+
+At 17:03:54 UTC, approximately 15 minutes after the Quick Assist session began, a UAC elevation prompt (consent.exe) occurred on the host for a separate privileged account, indicating potential administrative credential entry or exposure while the operator still had remote visibility.
+
+INDICATORS:
+
+IP ADDRESSES:
+
+- 89.124.72[.]122 (Primary Mister Shell C2 server / web panel & FastAPI; ports 80, 6080, 7007, 8080, 9090; AS216071, Netherlands; OwnerID: 2, X-KEY: 6jjrkyXPyeh90gsyqQ5LUc1wMeicLAJk; live as of 2026-12-02)
+- 31.77.14[.]189 (Mister Shell C2 web panel; port 80; Apache/2.4.66 Ubuntu; last seen 2026-10-25)
+- 46.149.73[.]84 (Mister Shell C2 web panel; port 80; Apache/2.4.58 Ubuntu; first build with executeMassPowerShell; last seen 2026-08-25)
+- 2.26.53[.]194 (Mister Shell C2 web panel; port 80; Apache/2.4.58 Ubuntu; earlier UI build; last seen 2026-08-04)
+- 45.61.130[.]32 (Mister Shell C2 web panel; port 80; Apache/2.4.58 Ubuntu; earliest observed panel; last seen 2026-05-20)
+
+DOMAINS:
+
+- siramexolori[.]click (Mister Shell C2 web panel domain resolving to 31.77.14[.]189)
+- www.siramexolori[.]click (Mister Shell C2 web panel subdomain resolving to 31.77.14[.]189) 
+
+URLS:
+
+- hxxps[:]//fpsrc-namezone.centralus.cloudapp.azure[.]com/files/z2026v.msi (Mister Shell MSI installer)
+- hxxps[:]//fpsrc-namezone.centralus.cloudapp.azure[.]com/files/nv26.msi (EtherRAT MSI dropper)
+- hxxps[:]//fpsrc-namezone.centralus.cloudapp.azure[.]com (EtherRAT hardcoded fallback C2)
+- http[:]//89.124.72[.]122:6080/php/urlblock.php (Mister Shell C2 beacon path)
+- http[:]//89.124.72[.]122:8080/connect (Mister Shell Panel API endpoint)
+- http[:]//89.124.72[.]122:8080/docs (Exposed Mister Shell FastAPI OpenAPI documentation)
+- http[:]//89.124.72[.]122:8080/openapi.json (Exposed Mister Shell FastAPI OpenAPI schema)
+- http[:]//2.26.230[.]136:8080 (Exposed Mister Shell FastAPI OpenAPI schema)
+
+SHA256 HASHES:
+
+- 9968294eed98a669e0c989e14f7584998ce59e01167aba76ccce1bc145b26561 (PanelClient.exe - Mister Shell RAT)
+- 7b480d9c12d9a674d1535fd96ded484956c44762fa2b4577eb28f519dad6c39b (z2026v.msi - Mister Shell MSI installer)
+- be5654d2c1985e19c397bb6691fdd08940f25aae82f3267ddeb87a60495f291d (nv26.msi - JS/EtherRAT.A MSI dropper)
+- 33e6a15c27348a42cc7fc97d67a866a96a84e8686c363193dc88078019873d1e (Associated Mister Shell sample contacting 89.124.72[.]122)
