@@ -25,7 +25,7 @@ The first package (z2026v.msi, product name Panel Client, version 8.0.27833.3585
 
 At 16:51:50 UTC, the installer wrote HKCU\Software\Microsoft\Windows\CurrentVersion\Run\PanelClient pointing to Connect.cmd and launched cmd.exe /c Connect.cmd, which started PanelClient.exe (unsigned Go 1.22.10 binary, version info Panel Systems 1.0.7.0 internal version [mshell-v8]) at 16:51:59 UTC.
 
-PanelClient.exe immediately reinforced persistence using multiple mechanisms: -- Re-wrote the HKCU...\Run\PanelClient registry value via reg.exe and created HKCU...\RunOnce\PanelClient. -- Attempted to create a logon scheduled task via schtasks.exe /Create /TN PanelClient /SC ONLOGON /DELAY 0000:45 (blocked by endpoint protection). -- Invoked PowerShell to drop Startup folder shortcuts (PanelClient.lnk and Panel Client.lnk) in %AppData%\Microsoft\Windows\Start Menu\Programs\Startup.
+PanelClient.exe immediately reinforced persistence using multiple mechanisms: -- Rewrote the HKCU...\Run\PanelClient registry value via reg.exe and created HKCU...\RunOnce\PanelClient. -- Attempted to create a logon scheduled task via schtasks.exe /Create /TN PanelClient /SC ONLOGON /DELAY 0000:45 (blocked by endpoint protection). -- Invoked PowerShell to drop Startup folder shortcuts (PanelClient.lnk and Panel Client.lnk) in %AppData%\Microsoft\Windows\Start Menu\Programs\Startup.
 
 At 16:52:05 UTC, PanelClient.exe (Go-http-client/1.1) established outbound HTTP C2 communications with 89.124.72[.]122 on port 6080 via /php/urlblock.php (referencing http[:]//89.124.72[.]122:8080/connect), receiving an HTTP 200 response.
 
