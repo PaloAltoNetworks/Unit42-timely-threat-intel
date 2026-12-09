@@ -16,7 +16,7 @@ DETAILS:
 
 INITIAL ACCESS AND REMOTE CONTROL:
 
-Following a Microsoft Teams call/chat, the targeted user launched Microsoft Quick Assist (QuickAssist.exe) at 16:48:21 UTC and connected to Microsoft's remote assistance service, granting the threat actor interactive desktop control.
+Following a Microsoft Teams call/chat, a targeted user launched Microsoft Quick Assist (QuickAssist.exe) at 16:48:21 UTC and connected to Microsoft's remote assistance service, granting the threat actor interactive desktop control.
 
 Operating hands-on-keyboard through the Quick Assist WebView session, the actor downloaded two unsigned MSI installers (z2026v.msi and nv26.msi) into the user's Downloads folder from hxxps[:]//fpsrc-namezone.centralus.cloudapp.azure[.]com/files/ (172.169.234[.]136) and executed both via msiexec.exe.
 
