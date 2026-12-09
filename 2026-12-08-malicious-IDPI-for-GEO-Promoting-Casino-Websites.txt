@@ -4,6 +4,11 @@ AUTHORS:
 
 - Beliz Kaleli, Shehroze Farooqi, Nabeel Mohamed, Oleksii Alex Starov
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/we-detected-multiple-sites-across-13-languages-ugcPost-7536432992026742784-B0q3/
+- https://x.com/Unit42_Intel/status/2130667319126884585
+
 NOTES:
 
 - We detected multiple sites with hidden text injections attempting malicious Generative Engine Optimization (GEO).
