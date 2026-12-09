@@ -3,6 +3,11 @@
 AUTHORS:
 - Vlad Shteinberh, Gabriel Sestieri, Guy Singer
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/dllsideloading-farflirat-ugcPost-7536218566640144384-5c8Q/
+- https://x.com/Unit42_Intel/status/2130452879672594846
+
 NOTES:
 
 - Between Nov. 17 and Dec. 1, 2026, we observed an active campaign delivering a 64-bit version of Farfli RAT using financial-themed ZIP archives sent over a popular messaging platform.
