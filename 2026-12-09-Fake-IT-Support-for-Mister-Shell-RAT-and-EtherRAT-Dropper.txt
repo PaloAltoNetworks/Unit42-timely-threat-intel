@@ -4,6 +4,11 @@ AUTHORS:
 
 Muhammet Algan, Jonny Westfall, Alex Payne
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/mistershellrat-etherrat-ugcPost-7536571397125603330-OIsR/
+- https://x.com/Unit42_Intel/status/2130805712095687047
+
 NOTES:
 
 - We observed a hands-on-keyboard social engineering intrusion where an actor impersonating IT support contacted a victim over Microsoft Teams and convinced them to launch Microsoft Quick Assist.
