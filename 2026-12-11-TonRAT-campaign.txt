@@ -6,6 +6,9 @@ AUTHORS:
 
 REFERENCES:
 
+- https://www.linkedin.com/posts/tonrat-oxloader-share-7537324601161240576-FsjI/
+- https://x.com/Unit42_Intel/status/2131558913472364650
+
 - ENKI WhiteHat, "Analysis of TonRAT Malware Distributed to Travel Agencies" (2026-10-30):
   -- hxxps[:]//www[.]enki[.]co[.]kr/en/media-center/blog/analysis-of-tonrat-malware-distributed-to-travel-agencies
 
