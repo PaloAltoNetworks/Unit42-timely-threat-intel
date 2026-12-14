@@ -4,6 +4,11 @@ AUTHORS:
 
 - Gaurav C G, Jingwen Shi, Mark Lim, Tyler Halfpop, Ashutosh Chitwadgi
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/llm-share-7538302003660115968-nWxf/
+- https://x.com/Unit42_Intel/status/2132536313999986816
+
 NOTES:
 
 - Two related samples—agent.ps1 and svchost.exe—outsource runtime command generation to an LLM in a 20-turn loop.
