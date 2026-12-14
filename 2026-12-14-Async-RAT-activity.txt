@@ -1,0 +1,100 @@
+2026-12-14 (Monday): AsyncRAT Intrusion Using WAV Audio-Frequency Steganography to Hide an HTTPS Stager
+
+AUTHORS:
+
+- Gabriel Sestieri, Guy Singer, Vlad Shteinberh, Sophie Castro
+
+NOTES:
+
+- Between late October and Nov. 27, 2026, Unit 42 saw an AsyncRAT intrusion pivot to WAV audio steganography.
+- The attacker used a WAV file (self_win.wav) to hide an encrypted HTTPS stager and its C2 domain (tronecan[.]io).
+- On Nov. 27, an existing AsyncRAT (0.5.9 A) foothold dropped 7za.exe and three password-protected .7z archives.
+  -- That Stage 1 implant loaded from icon[.]ico via Donut shellcode and connected to xinq1[.]com over TCP/443.
+  -- Extracting the archives in C:\ProgramData\APlayer\ deployed APlayer.exe, self_win.wav, and two signed DLLs.
+  -- XLBugHandler.dll acts as the WAV steganography loader, while APlayer.dll sets RunOnce persistence.
+- At runtime, XLBugHandler.dll decodes 1200 Hz and 2400 Hz tones from self_win.wav using two-frequency shift keying.
+  -- This 2-FSK demodulation extracts and decrypts an HTTPS stager DLL directly in memory.
+  -- Encoding the stager in audio frequencies helps both self_win.wav and the loader DLLs evade static scanning.
+- The stager contacts tronecan[.]io over TCP/443 using custom HTTP gating headers (listed under INDICATORS).
+  -- On the affected host, tronecan[.]io returned an ~87 KB stage that executed in memory.
+  -- Endpoint protection blocked Asynchronous Procedure Call (APC) injection into svchost.exe.
+  -- Deletion of the local cache file prevented direct recovery of the downloaded stage from the host.
+- In a public sandbox run of an archive with the same Stage 2 files, tronecan[.]io returned WinosStager.
+  -- WinosStager is associated with the Winos 4.0 framework; sandbox C2 domains are listed under INDICATORS.
+  -- We assess with moderate confidence that the WAV-hosted stager aimed to deliver a Winos 4.0 payload.
+- Static unpacking recovered both in-memory payloads listed below, which also appear in public repositories.
+
+
+DETAILS:
+
+- Observed timeline (UTC):
+  -- 2026-11-10 00:25:32: active_desktop_launcher.exe (-sleep) attempted PE hollowing into aspnet_compiler.exe.
+  -- Endpoint protection blocked the suspended aspnet_compiler.exe hollowing attempt.
+  -- 2026-11-27 21:09:20: active_desktop_launcher.exe contacted xinq1[.]com infrastructure over TCP/443.
+  -- 2026-11-27 21:09:44 - 21:09:54: Stage 1 dropped 7za.exe and three .7z archives into C:\ProgramData\APlayer\.
+  -- 2026-11-27 21:10:01 - 21:10:11: cmd.exe ran "7za  x *.7z -p321" to extract the Stage 2 loader files.
+  -- 2026-11-27 21:10:17 - 21:10:18: APlayer.exe side-loaded both DLLs and set RunOnce\APlayer.exe with /init.
+  -- 2026-11-27 21:10:18 - 21:10:19: XLBugHandler.dll decoded self_win.wav and fetched ~87 KB from tronecan[.]io.
+  -- Endpoint protection blocked the subsequent APC injection into svchost.exe running without arguments.
+
+- Defenders can look for:
+  -- Signed media utilities running from C:\ProgramData\ alongside .wav files and side-loading local DLLs.
+  -- Archive extraction commands matching "7za x *.7z -p321" (any whitespace) inside C:\ProgramData\.
+  -- HTTP headers "X-Client-Type: stager" and "Accept: application/x-binary", or C2 traffic listed below.
+  -- Mutexes SysSyncV1 or aHMYJOy8sIiC, Run\NZMClient ("-sleep"), or RunOnce entries appending "/init".
+  -- svchost.exe (no arguments) or suspended aspnet_compiler.exe spawned by binaries in C:\ProgramData\.
+
+
+INDICATORS:
+
+SHA-256 hashes of malicious Stage 2 files (WAV audio-frequency loader and archives):
+(Read: SHA-256 hash - description)
+
+- 815929c307a6f61b64fb261ac8209e44a718bfb230d7b56443156be03b9960a3 - APlayer.dll (digitally signed persistence DLL)
+- b3f1396d89303359e92f32d2bdde82b49f2620632335ea053894786863f776a2 - XLBugHandler.dll (digitally signed WAV audio-frequency demodulation loader)
+- 7141ac19154978f5dd1b92f85ab3b896e8bdec3ebfbc2c1f15917d7b8499cfd7 - APlayer.7z (password-protected archive)
+- 8bd400c1394afb6e5719cee39c6077620349bb116ec4a5e47076c71cb77ab208 - XLBugHandler.7z (password-protected archive)
+- 65e2fa42ea8abd26706470bce301a79cda5b8a1d37173da0a6f3ee50e75241f2 - self_win.7z (password-protected archive)
+- c743568fc713da564506272a3c682189adfa0204a579a169e3884519776ad6f9 - self_win.wav (2-FSK WAV audio-frequency steganography carrier)
+- 896c5c7874d4bfa3b6f9ae87afb817c46f363c80bc915693cdc1200216c3c296 - unpacked HTTPS stager DLL (in memory)
+
+SHA-256 hashes of malicious Stage 1 files (AsyncRAT foothold):
+(Read: SHA-256 hash - description)
+
+- 7384e8a6779305b1d24b8cf766d1df46b1815c62a78f2753ebd3ce330f62c06c - SharedLibrary.dll (digitally signed persistence DLL)
+- 2ad78f998556bc8e19464e9b8f66bd5e8dfda573e8491eca1e99870b9f1e9474 - active_desktop_render.dll (digitally signed ICO loader)
+- bd341cfc857a2af6629121b31a38a778b5912401c8211cdd8d8053f41e5d9b5d - icon[.]ico (ICO steganography carrier)
+- 5f108bbd0b9cfac40808ccea299bc425becff26b9a57b91053d5aaf52eb45e18 - unpacked .NET AsyncRAT 0.5.9 A PE (in memory)
+
+Command and control server info:
+
+- tronecan[.]io (Stage 2 header-gated HTTPS stager domain, TCP/443)
+- vip.ethanlogin[.]com (Stage 2 WinosStager / Winos 4.0 C2 domain, UDP/443 - public sandbox)
+- s.login-rthan[.]com (Stage 2 WinosStager / Winos 4.0 C2 domain, TCP/443 - public sandbox)
+- cha.login-rthan[.]com (Stage 2 WinosStager / Winos 4.0 C2 domain, TCP/443 - public sandbox)
+- xinq1[.]com (Stage 1 AsyncRAT C2 domain, TCP/443)
+
+Observed file names and paths (legitimate binaries are not malicious on their own - hunt by execution from C:\ProgramData\):
+
+- C:\ProgramData\APlayer\7za.exe (legitimate standalone archiver, not inherently malicious)
+- C:\ProgramData\APlayer\APlayer.7z
+- C:\ProgramData\APlayer\self_win.7z
+- C:\ProgramData\APlayer\XLBugHandler.7z
+- C:\ProgramData\APlayer\APlayer.exe (abused legitimate digitally signed binary)
+- C:\ProgramData\APlayer\APlayer.dll
+- C:\ProgramData\APlayer\XLBugHandler.dll
+- C:\ProgramData\APlayer\self_win.wav
+- C:\ProgramData\active_desktop_launche\active_desktop_launcher.exe (abused legitimate digitally signed binary)
+- C:\ProgramData\active_desktop_launche\SharedLibrary.dll
+- C:\ProgramData\active_desktop_launche\active_desktop_render.dll
+- C:\ProgramData\active_desktop_launche\icon[.]ico
+
+Other indicators:
+
+- HTTPS stager mutex: SysSyncV1
+- HTTPS stager gating headers: X-Key: ($]-9/&4,3743^{7%98#636)9#3e((7' | Accept: application/x-binary | X-Client-Type: stager
+- Archive extraction command: 7za  x *.7z -p321
+- Persistence registry values: HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce\APlayer.exe | HKCU\Software\Microsoft\Windows\CurrentVersion\Run\NZMClient
+- APlayer.dll PDB path: Z:\APlayer\Release\APlayer[.]pdb
+- AsyncRAT mutex: aHMYJOy8sIiC
+- icon[.]ico payload marker: uopt (hex 75 6F 70 74)
