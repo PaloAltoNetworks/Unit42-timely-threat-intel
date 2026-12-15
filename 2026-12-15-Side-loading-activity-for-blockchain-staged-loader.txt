@@ -1,0 +1,90 @@
+2026-12-15 (Tuesday): Disk Image Side-Loads Polygon Blockchain-Staged Loader Linked to ValleyRAT With DNS-over-HTTPs (DoH) Rotation
+
+AUTHORS:
+- Sophie Castro, Gabriel Sestieri
+
+NOTES:
+- On Dec. 8-9, 2026, Unit 42 saw an active multi-host intrusion using ISO disk images delivered via web messaging.
+- Each ISO pairs a renamed, legitimately signed profiling executable with an unsigned or tampered VSPMsg.dll.
+- Similar signed-profiler VSPMsg.dll side-loading and EdgeUpdate persistence were first reported in Oct. 2026.
+- These Dec. 2026 builds add Polygon smart-contract staging, Salsa20 decryption, and DoH rotation.
+- Automated static analysis of a Dec. 8 VSPMsg.dll build shows a loader staging ciphertext on Polygon.
+  -- It resolves native syscalls, patches AMSI and ETW, and pulls chunked data via JSON-RPC eth_call.
+  -- Retrieved data is decrypted with Salsa20 and section-mapped into a host process.
+- Injected processes rotate four public DNS-over-HTTPS (DoH) resolvers before contacting TCP/443 C2 IPs.
+- Persistence drops a renamed signed host, a padded (>100 MiB) VSPMsg.dll, and config.log under ProgramData.
+- Both C2 IP addresses and the persistence pattern match public ValleyRAT (Winos 4.0 / WinosStager) samples.
+- We assess with moderate-to-high confidence that this chain delivers ValleyRAT (Winos 4.0).
+
+DETAILS:
+
+- Observed activity (UTC, Dec. 8-9, 2026):
+  -- Dec. 8 (03:32:25): ISO lure side-loaded VSPMsg.dll (first hash below), querying polygon-bor-rpc.publicnode[.]com.
+  -- RuntimeBroker.exe and explorer.exe rotated DoH resolvers and beaconed to 8.218.74[.]86:443.
+  -- The Dec. 8 chain then staged persistence under C:\ProgramData\EdgeUpdate\.
+  -- Dec. 9 (06:41:43): A second build (second hash below) rotated three public Polygon RPC endpoints.
+  -- No follow-on execution or C2 activity was observed after the Dec. 9 (06:41:43) RPC queries.
+  -- Dec. 9 (06:55:08): A third build (third hash below) injected explorer.exe; no Polygon RPC was seen in telemetry.
+  -- The injected explorer.exe rotated the same DoH resolvers, beaconed to 47.84.27[.]47:443, and staged persistence.
+
+- Defenders can look for:
+  -- The abused signed profiling binary (hash below) running from virtual drives or C:\ProgramData\EdgeUpdate\.
+  -- Unsigned or tampered VSPMsg.dll outside standard paths or padded above 100 MiB beside config.log.
+  -- VSPMsg.dll is also a legitimate library name; hunt by path, signature, and padding rather than filename alone.
+  -- Non-browser processes querying the public Polygon RPC endpoints listed below.
+  -- explorer.exe or RuntimeBroker.exe rotating public DoH resolvers (monitor, do not block legitimate resolvers).
+
+INDICATORS:
+
+SHA-256 hashes of malicious VSPMsg.dll loaders:
+
+(Read: SHA-256 hash - description)
+
+- b2d2d07556b38e5154d8d09cfb92f288eb8ae97a4c85a5ff879a04d46c2ae715 - VSPMsg.dll (Polygon eth_call loader, Dec. 8)
+- e121ebf0e6f1fcfca80da321730458bf29064fed77917ff19d40edf8396f2e28 - VSPMsg.dll (Polygon RPC loader, Dec. 9)
+- c3ea345dfacace71148a5c6095ff598adcd2a6da3e430e5d8559f500a46dc6e3 - VSPMsg.dll (Dec. 9; no Polygon RPC observed)
+- 23458ca4c2aa49bbfc8a41bb88c8693fcd07a780a83f17c3000b2d13d407e678 - VSPMsg.dll (padded persistence DLL, Dec. 8)
+
+SHA-256 hashes of malicious ISO delivery lures:
+
+(Read: SHA-256 hash - description)
+
+- e20f48e098984796ce4d28c1f77a18ac4af50413d7e4ba5dd4aa8d2bc7f7de34 - New order price list_299d.iso
+- e50aa41ad9e21d8c68907463a4e282202a0186216960f92dd429acd2f055c830 - Our Memories_5d99.iso
+- 24628e95c39c1338e1cf1152352dbbb756f15b482f8fd3cba71203b051d15e1c - Sisters relationship chart_1801.iso
+
+Legitimate digitally signed executable abused for DLL side-loading (not malicious on its own - hunt by path, do not block by hash):
+
+- a150614db8802e3700db945c42f7e9c2fb03cfdcbea7854b0b072a2e35a11b77 - Abused legitimate profiling binary (renamed inside ISO and under C:\ProgramData\EdgeUpdate\)
+
+Command and control server info:
+
+- 8.218.74[.]86:443 (TCP/443 C2 contacted by RuntimeBroker.exe and explorer.exe, Dec. 8)
+- 47.84.27[.]47:443 (TCP/443 C2 contacted by explorer.exe, Dec. 9)
+
+Blockchain staging indicators (from automated static analysis of the Dec. 8 build):
+
+- 0xb743A11c88E1fb1eCa7581EC1D25618c70a73Ea2 (Polygon smart contract queried via eth_call)
+- 0x37b591ff (eth_call selector for initial metadata query)
+- 0x185b4216 (eth_call selector for chunked payload read)
+- 0xd9ab3c92 (eth_call selector for chunked payload read)
+
+Abused legitimate public Polygon RPC and DoH endpoints (not malicious on their own - monitor from non-browser processes, do not block blindly):
+
+- polygon-bor-rpc.publicnode[.]com (public Polygon JSON-RPC endpoint)
+- polygon.gateway.tenderly[.]co (public Polygon JSON-RPC endpoint)
+- polygon.api.onfinality[.]io (public Polygon JSON-RPC endpoint)
+- cloudflare-dns[.]com (public DoH resolver)
+- dns[.]google (public DoH resolver)
+- doh[.]pub (public DoH resolver)
+- dns.alidns[.]com (public DoH resolver)
+
+File names, paths, and persistence artifacts:
+
+- C:\ProgramData\EdgeUpdate\<8-char folder>\<8-char file>.exe (staged copy of signed host binary)
+- C:\ProgramData\EdgeUpdate\<8-char folder>\VSPMsg.dll (padded >100 MiB persistence DLL)
+- C:\ProgramData\EdgeUpdate\<8-char folder>\config.log (file dropped alongside the staged DLL)
+- HKCU\Software\Microsoft\Windows\CurrentVersion\Run\MicrosoftUpdate (logon persistence value)
+
+REFERENCES:
+- AdamNet (Oct. 22, 2026), "ValleyRAT: Signed Profiler and 19-Byte Text File": https://adamnet.works/blog/valleyrat-signed-profiler-and-19-byte-text-file
