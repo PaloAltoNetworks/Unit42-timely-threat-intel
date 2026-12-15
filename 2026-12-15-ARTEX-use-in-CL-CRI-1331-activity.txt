@@ -4,6 +4,11 @@ AUTHORS:
 
 - Reese Lewis, Matt Brady
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/artex-share-7538674256612749313-BSX1/
+- https://x.com/Unit42_Intel/status/2132908568378519805
+
 NOTES:
 
 - We are tracking Inception (CL-CRI-1331), a Com-affiliated extortion brand.
