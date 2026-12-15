@@ -7,11 +7,8 @@ AUTHORS:
 NOTES:
 
 - We are tracking Inception (CL-CRI-1331), a Com-affiliated extortion brand.
-
 - The attackers behind Com-affiliated clusters like CL-CRI-1331 typically gain initial access through vishing and phish kits tailored to victim login portals. 
-
 - The group behind CL-CRI-1331, or threat actors working with this group, represents a change in the standard playbook and introduces the possibility that defenders who see ARTEX in their environment could be dealing with a Com-affiliated extortion actor.
-
 
 DETAILS:
 
