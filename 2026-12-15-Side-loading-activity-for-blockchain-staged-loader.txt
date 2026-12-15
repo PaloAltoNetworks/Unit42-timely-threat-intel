@@ -1,9 +1,11 @@
 2026-12-15 (Tuesday): Disk Image Side-Loads Polygon Blockchain-Staged Loader Linked to ValleyRAT With DNS-over-HTTPs (DoH) Rotation
 
 AUTHORS:
+
 - Sophie Castro, Gabriel Sestieri
 
 NOTES:
+
 - On Dec. 8-9, 2026, Unit 42 saw an active multi-host intrusion using ISO disk images delivered via web messaging.
 - Each ISO pairs a renamed, legitimately signed profiling executable with an unsigned or tampered VSPMsg.dll.
 - Similar signed-profiler VSPMsg.dll side-loading and EdgeUpdate persistence were first reported in Oct. 2026.
