@@ -1,0 +1,30 @@
+2026-12-15 (Tuesday): ARTEX Agentic Offensive Framework (AOF) Use Tied to CL-CRI-1331 (Inception Extortion Brand)
+
+AUTHORS:
+
+- Reese Lewis, Matt Brady
+
+NOTES:
+
+- We are tracking Inception (CL-CRI-1331), a Com-affiliated extortion brand.
+
+- The attackers behind Com-affiliated clusters like CL-CRI-1331 typically gain initial access through vishing and phish kits tailored to victim login portals. 
+
+- The group behind CL-CRI-1331, or threat actors working with this group, represents a change in the standard playbook and introduces the possibility that defenders who see ARTEX in their environment could be dealing with a Com-affiliated extortion actor.
+
+
+DETAILS:
+
+- Unit 42 investigated an Inception extortion incident in which a threat actor enumerated infrastructure with the api-recon skill. 
+- The source IP address briefly exposed an ARTEX console on port 8787.
+- The attackers inadvertently exposed evidence of ARTEX, including directories preceded by i####, a temporary email with an artex<n>@ prefix, and task files.
+- Our initial investigation revealed more widespread targeting of organizations operating in the healthcare, manufacturing, high technology, and retail industries.
+
+INDICATORS:
+
+ARTEX-related User-Agent Strings:
+
+Mozilla/5.0 (spa-api-recon)
+Mozilla/5.0 (spa-api-recon spider)
+Mozilla/5.0 (artex-recon)
+python-requests/2.34.2
