@@ -1,0 +1,75 @@
+2026-12-16 (Wednesday): Trojanized Trading-Terminal Installer Delivers Active AutoHotkey Polling Backdoor
+
+AUTHORS:
+
+- Sophie Castro, Guy Singer, Gabriel Sestieri
+
+REFERENCES:
+
+- 
+- 
+
+OTHER REFERENCES:
+
+- https://www.proofpoint.com/us/blog/threat-insight/screentime-sometimes-it-feels-like-somebodys-watching-me
+- https://x.com/GenThreatLabs/status/2031351353944006851
+
+NOTES:
+- In late November 2026, Unit 42 observed an active AutoHotkey polling backdoor (AHK Bot Looper pattern).
+  -- Delivery used a Trojanized trading-terminal installer from a likely compromised portal.
+- Gen Threat Labs linked the same C2 server to FakeCaptcha MSI lures in March 2026.
+  -- This parallel bundled-installer route has appeared in public repositories since late 2025.
+- The wrapper stages a renamed AutoHotkey interpreter, a polling script, and a decoy installer.
+- A Windows Startup shortcut maintains persistence while the decoy installer requests UAC elevation.
+- The script polls an IP address over HTTP/80 with the drive serial in the URI and writes a buffer file.
+  -- Static analysis indicates it runs downloaded responses when a tilde check passes.
+- Public sandbox runs of padded siblings hitting the same C2 server observed follow-on activity.
+  -- Requests aligned with credential theft, screenshot uploads, and cryptocurrency mining.
+
+DETAILS:
+
+- Observed host timeline (UTC, 2026-11-26):
+  -- 04:33:00 UTC: ZIP archive downloaded from a likely compromised portal; wrapper extracted.
+  -- 04:33:40-04:33:57 UTC: Wrapper stages the ProgramData payload folder and Startup shortcut.
+  -- Static analysis shows silent-relaunch logic (/ISRELAUNCH), not observed firing on the host.
+  -- 04:34:01 UTC: SpecterPoll.exe starts, decoy prompts UAC, and raw-IP HTTP/80 polling begins.
+  -- 10:30:07 UTC: SpecterPoll.exe writes an empty buffer file; no child process ran on the host.
+
+- Defenders can look for:
+  -- Unexpected installers using /ISRELAUNCH with silent switches (static-only marker).
+  -- Renamed AutoHotkey binaries under C:\ProgramData\<folder>\ alongside .ahk and .exe~ files.
+  -- Startup folder shortcuts targeting executables under C:\ProgramData\.
+  -- Raw-IP HTTP/80 GET traffic with User-Agent: AutoHotkey to /<digits>-Trade or -NewClickFix URIs.
+
+INDICATORS:
+
+SHA-256 hashes of Trojanized installers, archives, and script:
+
+- bf080587742f9226464d1778eb7a32a44e636a5a8d8778447d743396a054fb85 (trojanized installer wrapper; host)
+- 8b7649fc9b5d8be59053f04e8a8012a5aa0aaa3658bb36c35a6584e02d27feaa (SpecterPoll[.]ahk script; extracted)
+- c615b6cfc525bd0920e303d6a3f2e7303eb4cf76ba99824e225c1ad2be2bd9b1 (RAR containing wrapper; sandbox)
+- c5b532d262923a5e12653385b157d2302029336d0d8acdc30c673a2fc6158823 (padded sibling wrapper; sandbox)
+- f7b8bf75e437ffe94d16dd279527a7c7b5f2b4664246f953022d72328b00604a (padded sibling RAR; sandbox)
+
+Abused legitimate binary (not inherently malicious; hunt by path and command line):
+
+- 1a7be566e022c46f6601306ce696ecc5e66692268d2f041820a12899b4ef7503 (AutoHotkey renamed SpecterPoll.exe)
+
+Command and control server info:
+- 173.0.62[.]242 (primary HTTP/80 C2; host and sandbox)
+- hxxp[:]//173.0.62[.]242/<drive-serial>-Trade (polling URI pattern; host)
+- hxxp[:]//173.0.62[.]242/screenshot/<drive-serial> (sandbox screenshot upload URI)
+- hxxp[:]//173.0.62[.]242/passwords/<drive-serial> (sandbox credential upload URI)
+- 168.119.5[.]122 (related HTTP/80 C2; Nov 2025 sandbox)
+- hxxp[:]//168.119.5[.]122/<drive-serial>-NewClickFix (related polling URI; Nov 2025 sandbox)
+
+File names and paths:
+- C:\ProgramData\SpecterPoll\SpecterPoll.exe (renamed legitimate AutoHotkey interpreter)
+- C:\ProgramData\SpecterPoll\SpecterPoll[.]ahk (polling script)
+- C:\ProgramData\SpecterPoll\SpecterPoll.exe~ (downloaded task buffer file)
+- C:\Users\[username]\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\SpecterPoll.lnk (Startup LNK)
+- C:\ProgramData\pacman.exe (sandbox follow-on cryptominer)
+
+Other indicators:
+- User-Agent: AutoHotkey (HTTP/80 polling header to raw IP)
+- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /ISRELAUNCH (static-analysis silent relaunch switches)\
