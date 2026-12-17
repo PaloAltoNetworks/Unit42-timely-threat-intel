@@ -1,0 +1,110 @@
+2026-12-17 (Thursday): Exposed MSSQL Server Abused With DBCC WRITEPAGE and Custom Extended Stored Procedure Loader
+
+AUTHORS:
+
+- Sophie Castro, Guy Signer, Vlad Shteinberh
+
+NOTES:
+
+- On Dec. 7, 2026, Unit 42 observed an intrusion on an exposed MSSQL server after system administrator (sa) brute-force over TCP/1433.
+- In Wave 1, xp_cmdshell downloaded MoUsoCoreWorker.exe and NisSrv.exe from site.hfgjjkrewjk[.]com/look/.
+  -- This domain was listed in a Nov. 12, 2026 report on a T-SQL campaign.
+  -- Both files were quarantined before running, and scheduled-task persistence was blocked.
+  -- Analysis indicates NisSrv.exe is a trojanized naabu scanner that pulls scripts from :8080/sql/.
+  -- NisSrv.exe scans target /24 subnets and executes downloaded MSSQL brute-force scripts.
+  -- Sandbox analysis links MoUsoCoreWorker.exe to downloader and cryptomining activity.
+- Six minutes later, a second wave began on the same host and repeated about 20 minutes later.
+  -- Due to concurrent brute-force traffic, we could not confirm if the same operator ran both waves.
+- In Waves 2 and 3, sa sessions ran DBCC WRITEPAGE in rogue databases (jvd23, jvd23l).
+  -- A custom Extended Stored Procedure DLL (JvRun23.dll, export xp_jvping) was loaded into sqlservr.exe.
+- sqlservr.exe then directly spawned jvk2.exe and jvld7.exe without cmd.exe in the parent chain.
+  -- jvk2.exe is a process terminator targeting prior loader instances (default target jvlp.exe).
+  -- jvld7.exe is an in-memory PE loader for encrypted companion file jvp.dat.
+  -- jvld7.exe was blocked at launch, and jvp.dat was not recovered.
+
+DETAILS:
+
+- Timeline (UTC, 2026-12-07):
+  -- 14:20:00 - 14:33:50 UTC: Failed sa logins on TCP/1433 (SQL Event ID 18456) ended abruptly.
+  -- 14:33:54 UTC: sp_configure enabled show advanced options and xp_cmdshell (Event ID 15457).
+  -- 14:33:57 - 14:35:01 UTC: xp_cmdshell probed writable paths (.wtest) and created C:\Users\Public\sl.
+  -- Wave 1 fetched MoUsoCoreWorker.exe and NisSrv.exe via curl.exe and PowerShell Net[.]WebClient.
+  -- Wave 1 wrote .installed and attempted SYSTEM scheduled tasks (blocked; payloads never ran).
+  -- 14:40:04 - 14:40:11 UTC: Wave 2 ran echo jvok and checked local antivirus and running processes.
+  -- Wave 2 tested renamed cmd.exe execution (<MSSQL_DATA>\_avp.exe -> _avm.txt) and deleted both files.
+  -- 14:40:20 - 14:40:30 UTC: Rogue DBs jvd23 and jvd23l were created (SINGLE_USER, PAGE_VERIFY NONE).
+  -- SQL logs recorded DBCC WRITEPAGE (Event 2590) and <MSSQL_DATA>\JvRun23.dll load (Event 33090).
+  -- SQL logs also recorded xp_jvping execution (Event 8128) and staging cleanup (_eg_<epoch>.bin).
+  -- 14:40:39 - 14:40:42 UTC: sqlservr.exe directly launched jvk2.exe jvl and jvld7.exe (blocked).
+  -- 15:00:08 - 15:00:20 UTC: Wave 3 repeated Wave 2 checks, cleanup, and direct payload launches.
+- Defenders can look for:
+  -- SQL Event ID 2590 (DBCC WRITEPAGE) in Windows Application logs.
+  -- Event IDs 33090 or 8128 naming an Extended Stored Procedure DLL outside SQL Server's Binn folder.
+  -- Rogue DBs set to SINGLE_USER, RECOVERY SIMPLE, and PAGE_VERIFY NONE.
+  -- Unexpected entries in sys.extended_procedures.
+  -- Direct child processes of sqlservr.exe from MSSQL\DATA\ without cmd.exe or powershell.exe.
+  -- Renamed cmd.exe copies (_avp.exe) executed from MSSQL\DATA\.
+  -- Browser-update task names pointing to non-standard paths such as C:\Users\Public\sl\.
+  -- Remove direct internet exposure of TCP/1433 and disable or strongly harden the sa account.
+
+INDICATORS:
+
+SHA-256 hashes of Wave 2/3 binaries:
+
+- a2061c349aab6cc6d48f11548ec78621772420d64959f06040634ff46e2152bd (jvk2.exe - companion process terminator)
+- 4cb0f5f5d1187319da491c4f1efb6b835057c2dda416f033d87d233ab3418383 (jvld7.exe - in-memory PE loader for jvp.dat)
+
+SHA-256 hashes of Wave 1 payloads (quarantined before execution):
+
+- aef97304fe4fb1a77861711ea4ad2a869496515820e37e30a886c6edf91e7fdc (MoUsoCoreWorker.exe - downloader / miner)
+- bfdc4f1d759cfed6a234791a254e6233cf1622298f2ec323e8d56525ccc88461 (NisSrv.exe - trojanized naabu worm)
+
+Staging domains and IP address:
+
+- site.hfgjjkrewjk[.]com
+- ftp.hfgjjkrewjk[.]com
+- hfgjjkrewjk[.]com
+- 130.94.16[.]173 (passive DNS resolution for site.hfgjjkrewjk[.]com, Nov. - Dec. 2026)
+
+Observed Wave 1 download URLs:
+
+- hxxp[:]//site.hfgjjkrewjk[.]com/look/MoUsoCoreWorker.exe
+- hxxp[:]//site.hfgjjkrewjk[.]com/look/NisSrv.exe
+
+Additional URLs embedded in or contacted by Wave 1 binaries:
+
+- hxxp[:]//site.hfgjjkrewjk[.]com:8080/ip.php
+- hxxp[:]//site.hfgjjkrewjk[.]com/post.php
+- hxxp[:]//site.hfgjjkrewjk[.]com:8080/sql/2018.sql
+- hxxp[:]//site.hfgjjkrewjk[.]com:8080/sql/dwm.exe
+- hxxp[:]//site.hfgjjkrewjk[.]com:8080/sql/go.bat
+- hxxp[:]//site.hfgjjkrewjk[.]com:8080/sql/go.vbs
+- hxxp[:]//site.hfgjjkrewjk[.]com:8080/sql/out.bat
+- hxxp[:]//site.hfgjjkrewjk[.]com:8080/sql/pass.txt
+- hxxp[:]//site.hfgjjkrewjk[.]com:8080/sql/sqlcmd.exe
+- hxxp[:]//site.hfgjjkrewjk[.]com:8080/sql/user.txt
+
+File names, paths and SQL artifacts:
+
+- <MSSQL_DATA>\JvRun23.dll (custom Extended Stored Procedure DLL)
+- xp_jvping (custom Extended Stored Procedure exported by JvRun23.dll)
+- jvd23, jvd23l (rogue MSSQL databases used with DBCC WRITEPAGE)
+- <MSSQL_DATA>\jvk2.exe (companion process terminator; default target jvlp.exe)
+- <MSSQL_DATA>\jvld7.exe (in-memory PE loader)
+- jvp.dat (encrypted companion payload expected by jvld7.exe)
+- C:\Windows\Temp\jvk2.txt (log file written by jvk2.exe)
+- <MSSQL_DATA>\_avp.exe, <MSSQL_DATA>\_avm.txt (renamed cmd.exe probe; hunt by path, not hash)
+- <MSSQL_DATA>\_eg_<10-digit-epoch>.bin (temporary staging blob pattern)
+- C:\Users\Public\sl\MoUsoCoreWorker.exe (Wave 1 staging file)
+- C:\Users\Public\sl\NisSrv.exe (Wave 1 staging file)
+- C:\Users\Public\sl\.installed (Wave 1 marker file)
+- %TEMP%\naabu_single_instance.lock (lock file created by NisSrv.exe)
+
+Other indicators:
+
+- Global\{7F2C1A-jv7q1} (single-instance mutex created by jvld7.exe)
+- 3a 5c 9e 71 22 d4 0b f8 6e 14 a9 3d c7 55 91 2e 47 88 1b e3 6a 09 cd 4f 72 35 8c 60 ab 2d 95 1e
+  -- 32-byte rolling XOR key table in jvld7.exe
+- MicrosoftEdgeUpdateTaskMachineUA{CEC15D9B-F4BB-446A-B6E1-C61E74B016A2}
+  -- Scheduled task name embedded in NisSrv.exe (mimics browser-update naming)
+
