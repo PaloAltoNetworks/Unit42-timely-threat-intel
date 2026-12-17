@@ -4,9 +4,14 @@ AUTHORS:
 
 - Sophie Castro, Guy Signer, Vlad Shteinberh
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/mssql-share-7539401545218703361-1yN5/
+- https://x.com/Unit42_Intel/status/2133635856896270564
+
 NOTES:
 
-- On Dec. 7, 2026, Unit 42 observed an intrusion on an exposed MSSQL server after system administrator (sa) brute-force over TCP/1433.
+- On Dec. 7, 2026, Unit 42 observed an intrusion on an exposed MSSQL server after a system administrator (sa) brute-force over TCP/1433.
 - In Wave 1, xp_cmdshell downloaded MoUsoCoreWorker.exe and NisSrv.exe from site.hfgjjkrewjk[.]com/look/.
   -- This domain was listed in a Nov. 12, 2026 report on a T-SQL campaign.
   -- Both files were quarantined before running, and scheduled-task persistence was blocked.
