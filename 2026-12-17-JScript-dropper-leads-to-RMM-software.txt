@@ -1,0 +1,67 @@
+2026-12-09 (Wednesday): Active JScript Dropper Uses Tax Document Decoy and Self-Healing Persistence to Stage RMM Software
+
+AUTHORS:
+
+- Tomer Sharabi, Dudu Hillel, Vlad Shteinberh
+
+NOTES:
+
+- On December 7-8, 2026, Unit 42 observed an active JScript dropper campaign across two organizations.
+- Victims receive ZIP-archived JScript lures disguised as tax or financial documents.
+- Running the script via wscript.exe opens an official IRS Form W-9 PDF file in the browser as a decoy.
+- In the background, the dropper downloads an MSI installer from an abused public file-hosting service.
+- It writes a JScript watchdog to ComponentCache\SchemaSync and registers a 3-minute scheduled task.
+- Each 3-minute cycle rewrites an HKCU Run key, creating self-healing persistence if the key is deleted.
+- Peer JScript and WSF samples (Nov 19 - Dec 8, 2026) bypass UAC via ms-settings\CurVer and ComputerDefaults.exe.
+- Those peer samples silently install unattended ScreenConnect software (a legitimate RMM tool abused by operators).
+- Treat wscript.exe runs from temporary archive folders as high-priority alerts, even when a real tax PDF opens.
+
+DETAILS:
+
+- Observed Intrusion Timeline (2026-12-08 UTC):
+
+  -- 16:23:54-16:24:06 UTC: explorer.exe extracted document-473576272.js from document-473576272[.]zip to Temp.
+  -- 16:24:06 UTC: wscript.exe ran the JScript and opened the official IRS Form W-9 PDF in the browser as a decoy.
+  -- 16:24:07-16:24:10 UTC: wscript.exe downloaded an MSI from pixeldrain[.]com and wrote 9ddc623csetup.msi to Temp.
+  -- 16:24:44 UTC: wscript.exe dropped a WorkspaceCatalogSync_{GUID}.js watchdog under ComponentCache\SchemaSync.
+  -- 16:25:44-17:25:45 UTC: A scheduled task ran wscript.exe //B on that watchdog every 3 minutes.
+  -- Each task cycle attempted to rewrite the matching HKCU Run key (full paths listed in the indicators section below).
+
+- Peer Framework Behavior (2026-11-19 to 2026-12-08, Public Sandboxes):
+
+  -- Five related .js and .wsf samples drop WorkspaceCatalogSync or SchemaIndexBroker scripts and <8-hex>setup.msi.
+  -- Samples set SEE_MASK_NOZONECHECKS=1 and hijack HKCU\Software\Classes\ms-settings\CurVer via ComputerDefaults.exe.
+  -- The elevated process runs silent msiexec.exe with ARPSYSTEMCOMPONENT=1 to install unattended ScreenConnect.
+
+- Defenders can look for:
+
+  -- wscript.exe running .js or .wsf files from temporary ZIP folders with outbound HTTPS downloads.
+  -- Files, tasks, or HKCU Run keys referencing ComponentCache\SchemaSync, WorkspaceCatalogSync, or SchemaIndexBroker.
+  -- HKCU Run keys rewritten every 3 minutes by Task Scheduler (svchost.exe) spawning wscript.exe //B.
+  -- Temp writes matching <8-hex>setup.msi followed by ComputerDefaults.exe or silent msiexec.exe with ScreenConnect.
+
+INDICATORS:
+
+SHA-256 hash of observed initial JScript dropper (2026-12-08):
+
+- a88d95f92ab0507ff9d83eb12ae8af0fc4d602ce150200d3849f52c55e726fd1 (document-473576272.js)
+
+SHA-256 hashes of peer JScript / WSF dropper samples from the same builder (2026-11-19 to 2026-12-08):
+
+- 0fb78a18f750a0c3565f006bea279f0003280ea79f521b5233a866f73ed0a7b8 (Adobe-Document-621703342.js)
+- 1526a6a75493ff5af09be77c2cfa765465a1f2acb4288fb90d53f7eca822d579 (Statement-Review-883775491[.]wsf)
+- e16dd747d80343519a83d205191c9cb7d7169fb21453bb566981c91efd1d78ed (Google-Invite-287207705.js)
+- 82d3718c9afd821aa8202f85ad694f0c008c6dffdb8d5e4bd34c1c2344cee366 (TurboTax-273587547.js)
+- 40f55067089a74db73d58d74ca83e29823b2d2ebc5cc8fdc517f88f9d35174ad (google-invite-215618420.js)
+
+File names, paths, and Registry keys:
+
+- document-473576272[.]zip
+- %LOCALAPPDATA%\ComponentCache\SchemaSync\WorkspaceCatalogSync_{9DDC623C-7454-454C-9AC2-F22D0F2594EF}.js
+- %LOCALAPPDATA%\ComponentCache\SchemaSync\WorkspaceCatalogSync_{GUID}.js
+- %LOCALAPPDATA%\ComponentCache\SchemaSync\SchemaIndexBroker_{GUID}.js
+- %LOCALAPPDATA%\Temp\9ddc623csetup.msi
+- %LOCALAPPDATA%\Temp\<8-hex>setup.msi
+- HKCU\Software\Microsoft\Windows\CurrentVersion\Run\WorkspaceCatalogSync_{9DDC623C-7454-454C-9AC2-F22D0F2594EF}
+- HKCU\Software\Microsoft\Windows\CurrentVersion\Run\WorkspaceCatalogSync_{GUID}
+- HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SchemaIndexBroker_{GUID}
