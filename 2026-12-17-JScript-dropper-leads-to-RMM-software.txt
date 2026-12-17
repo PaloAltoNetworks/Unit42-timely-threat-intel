@@ -31,7 +31,7 @@ DETAILS:
 
   -- Five related .js and .wsf samples drop WorkspaceCatalogSync or SchemaIndexBroker scripts and <8-hex>setup.msi.
   -- Samples set SEE_MASK_NOZONECHECKS=1 and hijack HKCU\Software\Classes\ms-settings\CurVer via ComputerDefaults.exe.
-  -- The elevated process runs silent msiexec.exe with ARPSYSTEMCOMPONENT=1 to install unattended ScreenConnect.
+  -- The elevated process runs silent msiexec.exe with ARPSYSTEMCOMPONENT=1 to install ScreenConnect unattended.
 
 - Defenders can look for:
 
