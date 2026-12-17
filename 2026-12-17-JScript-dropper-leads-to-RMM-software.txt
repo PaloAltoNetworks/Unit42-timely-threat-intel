@@ -4,6 +4,11 @@ AUTHORS:
 
 - Tomer Sharabi, Dudu Hillel, Vlad Shteinberh
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/jscript-screenconnect-rmm-ugcPost-7539414132169809920-mE-m/
+- https://x.com/Unit42_Intel/status/2133648444002541682
+
 NOTES:
 
 - On December 7-8, 2026, Unit 42 observed an active JScript dropper campaign across two organizations.
