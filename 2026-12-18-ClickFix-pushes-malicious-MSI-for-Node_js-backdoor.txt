@@ -4,6 +4,11 @@ AUTHORS:
 
 - Tomer Sharabi, Yarden Sasportas
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/clickfix-azure30-nodejs-share-7539772734470402048-uBZI/
+- https://x.com/Unit42_Intel/status/2134007046160662579
+
 NOTES:
 
 - In December 2026, Unit 42 observed a ClickFix intrusion deploying an evolved Azure30 Node.js backdoor.
