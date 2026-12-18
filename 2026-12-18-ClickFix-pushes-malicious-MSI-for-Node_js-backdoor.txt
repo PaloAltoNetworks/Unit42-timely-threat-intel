@@ -1,4 +1,4 @@
-2026-12-18 (Friday): ClickFix Wave Abuses Unicode Msiexec and malicious MSI to Deploy Node.js Backdoor
+2026-12-18 (Friday): ClickFix Wave Abuses Unicode Msiexec and Malicious MSI to Deploy Node.js Backdoor
 
 AUTHORS:
 
