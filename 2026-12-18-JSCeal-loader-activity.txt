@@ -4,6 +4,11 @@ AUTHORS:
 
 - Sophie Castro, Gabriel Sestieri
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/jsceal-weevilproxy-share-7539742537310208000-gO9n/
+- https://x.com/Unit42_Intel/status/2133976850095325376
+
 NOTES:
 
 - Between Nov. 10 and Dec. 10, 2026, Unit 42 observed JSCeal native loader alerts across seven organizations.
