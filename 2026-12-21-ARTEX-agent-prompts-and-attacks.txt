@@ -4,6 +4,11 @@ AUTHORS:
 
 - Adrian Li, Zhanhao Chen, Daiping Liu
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/artex-agents-abused-our-ai-decoys-as-an-llm-ugcPost-7540864939326853120-RSzQ/
+- https://x.com/Unit42_Intel/status/2135099249385697315
+
 NOTES:
 
 - Prior reporting: peer researchers such as Amazon Threat Intelligence and SecurityScorecard STRIKE
