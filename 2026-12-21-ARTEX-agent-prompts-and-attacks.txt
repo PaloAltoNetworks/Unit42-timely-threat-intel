@@ -1,0 +1,89 @@
+2026-12-21 (Monday): ARTEX Agent Prompts and Attacks
+
+AUTHORS:
+
+- Adrian Li, Zhanhao Chen, Daiping Liu
+
+NOTES:
+
+- Prior reporting: peer researchers such as Amazon Threat Intelligence and SecurityScorecard STRIKE
+  -- They previously observed ARTEX probing AI honeypots and exposed LLM instances
+  -- Our telemetry uniquely captured and decoded the runtime working memory and multi-agent control graph
+  -- Sources are listed in the REFERENCES section at the end
+- Our AI decoys were the runtime brain of an ARTEX agent operation
+  -- Our globally distributed AI decoys present as exposed Ollama LLM inference servers
+  -- An ARTEX operation added them to its LLM backend pool and sent its agents' prompts to them
+  -- Activity spanned 26 October 2026 to 02 December 2026 and is ongoing
+  -- We attribute the activity to attackers using ARTEX with high confidence: the prompts reference an "ARTEX_UA" variable
+  -- Its multi-agent design and proxy use are consistent with the FBI description of ARTEX (FLASH-20261113-001)
+  -- The agent roles in the prompts also match published descriptions of ARTEX
+- The prompts show how ARTEX works
+  -- Agentic frameworks send their working memory to the LLM, so the prompts carried the attacker's task goals
+  -- They also carried each agent's system prompt, knowledge-graph excerpts and the agents' reported results
+- What the attacker is trying to do, and what it achieved (from the prompts; agents' own reported results)
+  -- Our AI decoys did not carry out these attacks and returned no responses usable in them
+  -- Goal: take over small online shops and card platforms
+  -- Priority: admin or server access, then bulk card codes, orders and user data, then price manipulation
+  -- Methods in the task brief: default or weak admin passwords, IDOR, privilege escalation, payment abuse
+  -- More methods: SQL injection, file read or upload, deserialization, and leaked secrets such as payment keys
+  -- The results below come from other targets in the same operation, not the one in the exploration graph
+  -- Achieved: a small online shop's payment-provider merchant private key, leaked by an unauthenticated redirect
+  -- Achieved: a company finance system opened with a default password; 46 company bank account records read
+  -- Achieved: a working anonymous SQL injection on an online mall, used to search finance and payment tables
+
+DETAILS:
+
+- Our AI decoys as ARTEX's LLM backend:
+  -- The agent host validated our decoys first: it listed the models, then sent "Reply with exactly: OK"
+  -- A gateway then health-checked the decoys, and real agent prompts followed
+  -- 616 real task prompts (planner, worker, compressor and context-summary calls) reached our decoys
+  -- Our decoys' reply came back in later prompts as a worker's conclusion and in knowledge-graph summaries
+  -- So the operation used our output as part of its decisions
+  -- After about 18 hours, only quality checks arrived (e.g., "Reply with exactly the word: PONG")
+  -- Our replies failed them and task prompts stopped: the operation actively grades its LLM backends
+- How ARTEX works (as recovered from the prompts received by our AI decoys):
+  -- A human operator creates each task with a goal and a scope
+  -- A planner agent reads a graph overview and creates "intents" (one-sentence exploration directions)
+  -- The planner wakes whenever the knowledge graph changes, or on a scheduled heartbeat
+  -- If no intents are open or running, the heartbeat prompt forces the planner to create new ones
+  -- Worker agents each take one intent and run tools against the target through rotating proxies
+  -- Workers write facts and findings back to the knowledge graph
+  -- When a worker's budget runs out, a wrap-up prompt orders it to save its results before it stops
+  -- A compressor agent merges related graph nodes into short digests for the planner
+  -- A context-summary step compacts long sessions when they run out of context
+  -- All agents share one knowledge graph of intents, facts and findings
+  -- The planner marks a goal as met, or recommends that the attacker widen the scope or close the goal
+  -- Every agent's LLM call goes through a model gateway to a pool of LLM backends, including our decoys
+- Agent-reported result: payment-provider merchant private key
+  -- An online shop leaked its payment-provider app private key in an unauthenticated redirect
+  -- The key signs the merchant's API calls; if it is live, the holder can act as that merchant
+  -- The agent confirmed the key is valid but did not test it against the provider
+  -- Worker instructions list "merchant keys and payment private keys" as a standard target
+- Agent-reported result: finance system with a default password
+  -- A default password opened a company finance system that the agent found
+  -- The agent read every module, including 173 inventory items and 46 company bank account records
+- Agent-reported result: SQL injection on an online mall
+  -- An anonymous injection got past the site's keyword filter by splitting words (e.g., "selhavingect")
+  -- It used error-based and boolean-blind extraction
+  -- The agent searched the whole database, including 27 finance, payment, refund and logistics tables
+  -- No card codes were found; its next planned step was reading server files through the injection
+  -- Our decoys were not asked to write these payloads; other models in the backend pool did
+
+INDICATORS:
+
+- 45.61.137[.]16
+- 49.77.53[.]44
+- 49.77.53[.]45
+- 49.77.53[.]54
+- 58.213.79[.]138
+- 101.33.238[.]141
+- 114.132.157[.]121
+- 144.24.21[.]191
+- 183.206.17[.]252
+
+REFERENCES:
+
+- https://aws.amazon.com/blogs/security/amazon-threat-intelligence-observes-threat-actors-running-cybercrime-campaigns-with-artex-ai-agents/
+- https://securityscorecard.com/resources/strike/3783-artex-consoles-and-counting-ai-attack-tooling-seen-from-the-outside/
+- https://neuraltrust.ai/blog/artex-ai-attacks-defense
+- FBI Flash Alert FLASH-20261113-001: Threat Overview of ARTEX Autonomous Penetration Testing Framework, 13 November 2026
