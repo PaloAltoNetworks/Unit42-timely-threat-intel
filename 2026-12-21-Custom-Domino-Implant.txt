@@ -4,6 +4,11 @@ AUTHORS:
 
 - Anikait Panigrahi, Saide Sheikh, Joseph Ganter
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/java-byovd-ugcPost-7540904190907252736-JLi6/
+- https://x.com/Unit42_Intel/status/2135138504908657063
+
 NOTES:
 - Observed a signed AMD driver (AmdTools64.sys 1.7.16.218) modified in one place only: the 4-byte PE checksum field. Because the checksum is excluded from Authenticode hashing, the file retains its valid Microsoft signature and original Authentihash while changing its SHA-256 hash—bypassing SHA-256 blocklists.
 - The original driver has a valid checksum; the two mutated signed copies do not. The copy used in this intrusion has ASCII "ABCD" written into the checksum field. Four files share this Authentihash on VirusTotal, with the earliest mutated copy submitted on 2026-10-26, about six weeks before the observed intrusion.
