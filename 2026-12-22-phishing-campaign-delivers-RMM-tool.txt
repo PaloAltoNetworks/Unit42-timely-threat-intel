@@ -1,4 +1,4 @@
-2026-12-22 (Tuesday): Phishing Campaign Impersonating Israel Tax Authority Delivers Abused RMM Tool Across Expanded C2 Infrastructure
+2026-12-22 (Tuesday): Phishing Campaign Impersonating Israel Tax Authority Delivers RMM Tool Across Expanded C2 Infrastructure
 
 AUTHORS:
 
