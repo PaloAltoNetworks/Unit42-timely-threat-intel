@@ -6,6 +6,11 @@ AUTHORS:
 
 REFERENCES:
 
+- https://www.linkedin.com/posts/phishing-rmm-ugcPost-7541233868797050881-cR-r/
+- https://x.com/Unit42_Intel/status/2135468184010453060
+
+ORIGINAL REFERENCES:
+
 - https://www.catonetworks.com/blog/cato-ctrl-research-suspected-iranian-muddywater-activity-using-israel-tax-authority-lures-simplehelp/
 - https://www.group-ib.com/blog/operation-fake-badge/
 
