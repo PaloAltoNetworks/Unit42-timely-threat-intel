@@ -1,0 +1,93 @@
+2026-12-22 (Tuesday): Phishing Campaign Impersonating Israel Tax Authority Delivers Abused RMM Tool Across Expanded C2 Infrastructure
+
+AUTHORS:
+
+- Gabriel Sestieri, Guy Singer, Ohad Benyamin Maimon
+
+REFERENCES:
+
+- https://www.catonetworks.com/blog/cato-ctrl-research-suspected-iranian-muddywater-activity-using-israel-tax-authority-lures-simplehelp/
+- https://www.group-ib.com/blog/operation-fake-badge/
+
+NOTES:
+
+- Unit 42 observed a phishing campaign impersonating the Israel Tax Authority across multiple organizations.
+- Victims visit lookalike government web pages showing a fake verification prompt and archive password ("123123").
+- The pages deliver password-protected ZIP archives 
+  -- These ZIP archives hold digitally signed installers for a commercial Remote Monitoring and Management (RMM) tool.
+  -- Each installer is preconfigured for silent, no-UI installation.
+  -- The RMM tool is not inherently malicious; verify observed instances against approved organizational RMM tools.
+- Campaign executables ran across seven organizations in September-October 2026, staging RMM service binaries.
+- Static config extraction links Israel Tax Authority-themed installers across three active command-and-control (C2) hosts.
+  -- One C2 host was active by June 2026, starting with an earlier non-tax-themed installer on June 29, 2026.
+  -- Another C2 host and its relay subdomain overlap with infrastructure reported in "Operation Fake Badge".
+- Internet scans confirmed RMM listeners on two C2 hosts on December 17, 2026; sandbox runs hit the third that day.
+- Lookalike lure domains resolved to shared web hosting (excluded from IP address blocking) rather than the RMM C2 servers.
+
+DETAILS:
+
+- Delivery and execution chain:
+  -- Targets browse to lookalike domains mimicking Israeli government tax portals.
+  -- A fake verification gate displays the archive password ("123123") and serves a password-protected ZIP archive.
+  -- Running the bundled executable silently extracts an RMM runtime under %PROGRAMDATA%\JWrapper-Remote Access\.
+  -- Observed staged binaries include SimpleService.exe and Remote Access.exe connecting to hardcoded C2 hosts.
+- Infrastructure links:
+  -- Per-sample configs tie installers to three C2 IPs across ports 2222, 8043, 8081 and 8083.
+  -- Passive DNS maps five relay subdomains across those three C2 hosts (listed in INDICATORS below).
+  -- One suspected related lookalike domain was registered on November 2, 2026 (moderate confidence; no lure seen yet).
+- Defenders can look for:
+  -- Unauthorized file writes or execution under %PROGRAMDATA%\JWrapper-Remote Access\.
+  -- Unexpected execution of SimpleService.exe or Remote Access.exe on hosts without approved RMM software.
+  -- Outbound HTTP traffic using User-Agent "JWrapperDownloader" to raw IPs or ports 2222, 8043, 8081 and 8083.
+  -- Password-protected ZIPs or executables with Israel Tax Authority names from -govil lookalike domains.
+
+INDICATORS:
+
+SHA-256 hashes of campaign executables:
+
+- d11a12877e7a73aef3fbe0e1d253c861d668e7a8c82921cd36cc3e2787426158 (name: Israel_Tax_Authority-windows64-online.exe - C2 144.91.98[.]162:8083)
+- c9bce164b6514beab5f79dc928eff71e7a6ab0eec07816300c83aa0859513b93 (Hebrew Israel Tax Authority-themed executable variant - C2 161.97.138[.]129:2222)
+- 6c876bc0c39ce50e9cab28488042d7802ea1786ba1dbbffb73d2d7c279052ac4 (pdf-85035.exe - non-tax-themed earlier build, C2 161.97.138[.]129:8043, first seen June 29, 2026)
+- f018003432114393db3bd27a4f02e772a316078a80949f306c41fb397b219c6d (document.exe - C2 169.58.239[.]210:8081)
+- 62a25285436c5e34a42661345ccbcd3fe7d96d74991a7fc37846cc9342ba39ff (Hebrew Israel Tax Authority-themed executable - C2 161.97.138[.]129:8081)
+
+SHA-256 hashes of campaign archives and lure HTML (include only after product verdict confirmation):
+
+- 8148a9733cdf6edf4dc048b653ba9a1577660293d92710a41ccc219b277a6c79 (name: Israel_Tax_Authority.zip - archive variant)
+- e463464d2f6694a0ed79df1d2e3f9fe20b9384a15052dafe080e06cdf55ef0e2 (name: document[.]zip - archive variant)
+- 0d881ad82ddf4ccdb18c899572405dddc0adc2e6d351f8531881bf736760b0c2 (name: document[.]zip - archive variant)
+- 6ba34f275f27a2584c7d653f83a8bb9a8c48ef3ae19491cb796cc56b75106f88 (name: Israel_Tax_Authority.zip - archive variant)
+- f61acdbec5aa5d53d519291981a66dfa2528937391881341ff063e600a154d1b (name: Security Verification HTML lure page)
+
+Command and control server info:
+
+- 161.97.138[.]129 (ports 8043, 8081, 2222 - contacted by sandbox detonations through December 17, 2026)
+- 169.58.239[.]210 (port 8081 - RMM server observed listening December 17, 2026)
+- 144.91.98[.]162 (port 8083 and additional RMM ports - RMM server observed listening December 17, 2026; overlaps Operation Fake Badge)
+- relay.werwedsdfg[.]com (resolved to 161.97.138[.]129)
+- werwedsdfg[.]com
+- relay.majshdyue[.]com (resolved to 161.97.138[.]129)
+- majshdyue[.]com
+- relay.wolf-sc[.]com (resolved to 161.97.138[.]129)
+- mail.wolf-sc[.]com (resolved to 161.97.138[.]129)
+- wolf-sc[.]com
+- relay.decster-ps[.]org (resolved to 169.58.239[.]210)
+- decster-ps[.]org
+- relay.storonger[.]com (resolved to 144.91.98[.]162; previously reported in Operation Fake Badge)
+- storonger[.]com
+
+Phishing lure domains (shared web hosting IP addresses excluded to prevent collateral blocking):
+
+- document-govil[.]com (observed path: /Form/Forms/)
+- document-govil[.]online
+- doc26-govil[.]org (observed paths: /secapp-taxes/Logon_Point/ and /secapp-taxes-govil/Logon_point/)
+- doc-taxes-govil[.]org
+- document-govtaxesil[.]com (suspected related lookalike domain, registered November 2, 2026; moderate confidence, no lure content observed)
+
+Other indicators:
+
+- %PROGRAMDATA%\JWrapper-Remote Access\ (default runtime extraction path; check against approved RMM tools)
+- SimpleService.exe (staged RMM service executable; check against approved RMM tools)
+- Remote Access.exe (staged RMM client executable; check against approved RMM tools)
+- JWrapperDownloader (HTTP User-Agent string; check against approved RMM tools)
+- 123123 (ZIP archive password shown on lure verification page)
