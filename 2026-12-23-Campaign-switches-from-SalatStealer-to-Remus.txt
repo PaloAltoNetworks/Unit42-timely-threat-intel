@@ -4,6 +4,10 @@ AUTHORS:
 
 - Tomer Sharabi, Ran Kamay, Guy Singer
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/salatstealer-remus-infostealer-share-7541624839850311680-w4rA/
+- https://x.com/Unit42_Intel/status/2135855726085968294
 
 NOTES:
 
