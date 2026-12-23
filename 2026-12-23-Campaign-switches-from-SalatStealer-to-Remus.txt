@@ -1,0 +1,94 @@
+2026-12-23 (Wednesday): Coordinated Download Campaign Swaps Infostealers Behind One Release URL
+
+AUTHORS:
+
+- Tomer Sharabi, Ran Kamay, Guy Singer
+
+
+NOTES:
+
+- Between Oct 24 and Dec 15, 2026, Unit 42 tracked a fake Windows software campaign on a hosted source-code platform.
+- The campaign spanned 352 historical guide pages, six rotating redirect domains and 13 release repositories.
+- Two captures ~30 hours apart on the same release path delivered SalatStealer and then Remus inside Software[.]zip.
+- Nine companion decoy file hashes stayed identical across the stealer swap while the Setup.exe digest changed.
+- Two days later, the same release path delivered a third installer carrying a reported ZINCCASK configuration.
+- On Dec 13, three unrelated lures converged on one Remus archive across two repositories (two hits 1.193s apart).
+- Across 220 edited guides and 686 host edits, consecutive waves preserved edit order (Spearman rho = 0.942, N=179).
+- A separate Nov 5 branch dropped a child binary that wrote Startup\JavaUpdate.lnk and used TCP port 30.
+- Defenders should hunt installer hashes, redirectors, Startup persistence and TCP port 30 instead of lure names.
+
+DETAILS:
+
+- Observed Delivery Captures (2026-10-24 to 2026-12-15 UTC):
+  -- Fake software guide pages display screenshots, download buttons and archive passwords for Software[.]zip.
+  -- Download links rotated across six redirect domains (bipfdjnk[.]com through lcdxuygt[.]com) in five edit waves.
+  -- Nov 22-23: Same AI-app redirect path and release URL served SalatStealer (B26), then Remus (B27) ~30h later.
+  -- Nov 25: Root request on efhiwogvjd[.]com pulled a ZINCCASK-configured installer (U18) from the same release URL.
+  -- Dec 13: Three lures hit the same Remus archive (B48) across two repositories (two evening hits 1.193s apart).
+
+- Sandbox Detonations:
+  -- SalatStealer (B26) performed host fingerprinting, drive enumeration and port 443 traffic to cazar[.]cc.
+  -- Remus installers resolved three-host C2 sets and four Nov 7 dynamic-retrieval domains tied to blockchain lookups.
+  -- ZINCCASK-configured U18 posted to tibow[.]cc over port 443 using user agent eeblyiunts.
+  -- Nov 5 U07 branch spawned Child 1 (1cb10a62bc2a...), creating Startup\JavaUpdate.lnk and talking to TCP port 30.
+  -- Seven sandbox runs linked four parent installers and two child binaries to 45[.]151[.]100[.]245 over TCP port 30.
+  -- Automated analysis of a reported inner PE (e88ffb4e...) indicates FRP-style reverse-proxy capability (unverified).
+
+- Defenders can look for:
+  -- DNS queries or HTTP requests to the six historical redirector domains (bipfdjnk[.]com through lcdxuygt[.]com).
+  -- Extraction of password-protected Software[.]zip followed by Setup.exe execution from temporary or download folders.
+  -- Creation of Start Menu\Programs\Startup\JavaUpdate.lnk or jucheck.exe and JavaUpdate.vbs under %LOCALAPPDATA%.
+  -- Outbound TCP port 30 connections to 45[.]151[.]100[.]245 or logon launches of wscript.exe running JavaUpdate.vbs.
+
+INDICATORS:
+
+SHA-256 hashes of release-confirmed Software[.]zip archives (core cases):
+
+- f44852fd37a78f48c43cbff1d72a22e307a50707bc28e99ef3049ee6f751449d (B26 SalatStealer archive)
+- d4516135867ddfb03980aacc5e2bfe15e65c6c3f49332821e919788f3d55efe3 (B27 Remus archive)
+- 34347f58cc6d9c6f3824c7aaf0868e0a676fc1c4b6b680fdda4454ceeef6b252 (U18 ZINCCASK-configured archive)
+- 2c0f505997ee49a39394ef52ae97be1e6be43a05f519fa6519421788d27290c6 (B48 multi-lure Remus archive)
+- 9a0a7c66cbb0e0c2cd9f68dc7e63349c3fa28c10e0f885779a5638d52e7c896d (U07 proxy-child branch archive)
+
+SHA-256 hashes of Setup.exe installers, child binaries and reported inner PE:
+
+- bea73dcd52c6e16cb3902156f09defd7da74e257a2b804b633b26229fbdb92a4 (B26 Setup.exe - SalatStealer)
+- fe3e55bc86139b1ba36e3555d16eb04cb58af78b61cd205189452ebbf1aa46db (B27 Setup.exe - Remus)
+- bdfd7dbce4ad85f348d2155ca266d7b16231d3a27bb807b7c28df1d5c480d018 (U18 Setup.exe - ZINCCASK-configured)
+- efee39cae582147da2d61d0034ab1811fc3406f178ae3b8c416c7fb5a7bc41c5 (B48 Setup.exe - Remus)
+- 200200df26a8a3c3464268856d84e260d3aa003d5d519bd06d1e6818f073de57 (U07 Setup.exe - spawns Child 1)
+- 1cb10a62bc2a8d14a96a36de3002ab4235eb622f27212c51811f2af715c237e4 (Child 1 - JavaUpdate.lnk & TCP port 30)
+- 03c627a5be2ab8a755ac8b41296c2ba848916829f497e472f787e34637f0b53d (Child 2 - JavaUpdate.lnk & TCP port 30)
+- e88ffb4e53aa7565cba55b53d7632483a935d5617043de84cc15e21f19e0ee33 (reported inner PE - FRP-style proxy)
+
+Historical redirector domains (Oct 24 to Dec 15, 2026):
+
+- bipfdjnk[.]com (redirector H1)
+- efhiwogvjd[.]com (redirector H2)
+- fghtfghjfdjfdj[.]com (redirector H3)
+- hsdvjnsvjnkl[.]com (redirector H4)
+- rweuiyfl[.]com (redirector H5)
+- lcdxuygt[.]com (redirector H6)
+
+Downstream payload domains and network endpoint (family context only):
+
+- cazar[.]cc (SalatStealer C2)
+- morkovka[.]cn (SalatStealer C2)
+- sa1atik[.]cn (SalatStealer C2)
+- prem1um[.]onl (Remus-related domain)
+- s0ap[.]wiki (Remus-related domain)
+- nole07[.]tattoo (Remus-related domain)
+- buggergame[.]onl (Remus-related domain)
+- tibow[.]cc (U18 port 443 C2)
+- voltolse[.]com (Remus-related dynamic-retrieval domain)
+- tefhvibe[.]com (Remus-related dynamic-retrieval domain)
+- licrafta[.]com (Remus-related dynamic-retrieval domain)
+- lloomify[.]com (Remus-related dynamic-retrieval domain)
+- 45[.]151[.]100[.]245:30 (TCP endpoint contacted by Child 1 & Child 2)
+
+File names, paths and mutex:
+
+- Start Menu\Programs\Startup\JavaUpdate.lnk
+- jucheck.exe (reported companion binary under %LOCALAPPDATA%)
+- JavaUpdate.vbs (reported companion script under %LOCALAPPDATA%)
+- Global\WEBR_00XDRSSW8LHO (SalatStealer mutex)
