@@ -4,6 +4,11 @@ AUTHORS:
 
 - Ran Kamay, Tomer Sharabi
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/tron-usdt-ugcPost-7543442425696935936-nGx9/
+- https://x.com/Unit42_Intel/status/2137676740868690093
+
 NOTES:
 
 - Unit 42 tracked seemingly unrelated TRON lures sharing one hidden session backend: api-tronhealth[.]com.
