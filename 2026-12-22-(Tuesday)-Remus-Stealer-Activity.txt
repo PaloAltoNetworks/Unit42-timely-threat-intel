@@ -5,8 +5,9 @@ AUTHOR(S):
 - Shazan Khaja, Guy Singer, Gabriel Sestieri
 
 REFERENCES 
-- https://twitter.com/Unit42_Intel/status/2135573117837652137
-- https://www.linkedin.com/feed/update/urn:li:ugcPost:7541338806168211456
+
+- https://www.linkedin.com/posts/clickfix-remusstealer-ugcPost-7541338806168211456-DXaS/
+- https://x.com/Unit42_Intel/status/2135573117837652137
 
 ORIGINAL REFERENCE:
 
