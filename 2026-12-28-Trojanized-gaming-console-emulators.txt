@@ -25,12 +25,13 @@ DETAILS:
   -- Public telemetry logged cloud service tunneling via: calc.exe tunnel --url hxxp[:]//localhost:49912
   -- Previously disclosed Go RAT and launcher SHA-256 hashes are listed in INDICATORS section below.
 - Primary esults of our reverse-engineering and infrastructure analysis:
-  - Malware from the downloaded ZIP archives set persistence via Run key "Microsoft Display Driver Manager".
-  - Staged files include %LOCALAPPDATA%\Programs\Python\Python399\python3\exec.py and lichii.exe.
-  - lichii.exe uses DLL side-loading to execute opengl64x.dll.
-  - Reversing the side-loaded DLL revealed a BNB Smart Chain contract returning C2 domains as listed in the INDICATORS section.
-  - Infrastructure analysis linked the Go RAT to a cPanel account at waterseas[.]xyz.
-  - Its Let's Encrypt cert lists revictory.org.waterseas[.]xyz and www.revictory.org.waterseas[.]xyz.
+  -- Malware from the downloaded ZIP archives set persistence via the Windows registry
+    -- This is dune through a Run key named "Microsoft Display Driver Manager"
+  -- Staged files include %LOCALAPPDATA%\Programs\Python\Python399\python3\exec.py and lichii.exe.
+  -- lichii.exe uses DLL side-loading to execute opengl64x.dll.
+  -- Reversing the side-loaded DLL revealed a BNB Smart Chain contract returning C2 domains as listed in the INDICATORS section.
+  -- Infrastructure analysis linked the Go RAT to a cPanel account at waterseas[.]xyz.
+  -- Its Let's Encrypt cert lists revictory.org.waterseas[.]xyz and www.revictory.org.waterseas[.]xyz.
 
 INDICATORS:
 
