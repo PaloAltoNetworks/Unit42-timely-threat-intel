@@ -1,0 +1,131 @@
+2026-12-28 (Monday): From AML Checks to Crypto Games - Tracking Shared Infrastructure Across TRON Wallet Lures
+
+AUTHORS:
+
+- Ran Kamay, Tomer Sharabi
+
+NOTES:
+
+- Unit 42 tracked seemingly unrelated TRON lures sharing one hidden session backend: api-tronhealth[.]com.
+- Observed lures include fake AML checkers, a browser reward game (single capture), and TronFerno Demo pages.
+- Distinct JavaScript files on these sites shared one lookup reply fingerprint (tronscanner-api[.]com).
+- Each script then sent HTTP 200 POST requests to /enc/start and /send_log on api-tronhealth[.]com.
+- On Dec 10, seven sites sent both POST routes to their own page hostnames, bypassing external-domain hunts.
+- Three of those sites used api-tronhealth[.]com right before (Dec 8-9) and after (Dec 11-12) Dec 10.
+- Eight posts on a developer blog platform carried 27 links to three AML sites; six claimed no wallet connect.
+- Across 279 archive scans through Dec 23, 201 scans across 64 hosts matched the complete external pattern.
+- Seven AML sites rotated backends while keeping exact script paths (7/7) and identical homepage hashes (4/7).
+- In 157 later public scans (Dec 10-21), static IOCs missed 17; 16 of 17 still matched the network pattern.
+- Separately, TRON Verify20 spender contracts show lingering USDT approval risk up to 384 days after a call.
+- No captured wallet prompt links any observed browser page directly to a specific spender contract.
+
+DETAILS:
+
+- Potential distribution (November-December 2026):
+  -- Eight posts under five accounts on a public developer blog platform carried 27 direct links to three sites.
+  -- Targets: amlsave.vercel[.]app (13), aml-fastscan.vercel[.]app (11), and cryptoaml.netlify[.]app (3).
+  -- Six articles promised no wallet connection was required; archived sites displayed similar claims.
+  -- No click records, post-submission wallet prompts, or confirmed customer visits were observed.
+- Dual-mode browser session behavior (same client tab; 120s suggested hunting windows):
+  -- External mode: page or script GET 200 runs /visit_log and a blockchain lookup (tronscanner-api[.]com).
+  -- External mode then sends POST /enc/start (200) and POST /send_log (200) to api-tronhealth[.]com.
+  -- Same-host mode (Dec 10): seven sites served style.js posting /enc/start and /send_log to the page host.
+  -- Three sites (amlview[.]org, stake-usdd[.]com, amltron[.]com) used api-tronhealth[.]com before and after.
+  -- External and same-host captures occurred within four minutes of each other on December 10.
+  -- Dec 13 and Dec 24 TronFerno Demo pages exposed Connect Wallet, Withdraw, and Connect & Claim controls.
+  -- A pixel-identical Dec 14 repeat lacked session traffic, showing screenshots alone cannot prove execution.
+  -- Exclude generic {"ok":true} log hashes; do not require the lookup match alone (one Dec 24 hit lacked it).
+- Infrastructure migration and retrospective detection check:
+  -- Eighteen of 19 returning hosts moved from tronscanner-api[.]com (last seen Nov 27) to api-tronhealth[.]com.
+  -- Seven exact AML-script migrations kept identical script paths (7/7) and identical homepage HTML hashes (4/7).
+  -- Against a pre-Dec 10 baseline (23 hosts, 5 script hashes), 157 later public scans split into three groups.
+  -- Existing hostnames matched 111 scans (21 hosts); prior script hashes added 29 scans (8 new hosts).
+  -- Both missed 17 scans (5 new hosts), yet 16 of those 17 still exhibited the complete network pattern.
+  -- Methodology note: service-selected public scan sample; does not measure customer detection rates or losses.
+- Separate on-chain TRC-20 USDT context (Dec 19, 2026 snapshot; unlinked to observed pages):
+  -- Across 276 Verify20-interface contracts, 201 had successful USDT calls totaling 31.21M USDT gross.
+  -- Activity spanned 5,151 source IDs (Dec 19, 2024-Dec 19, 2026); 11.24M USDT (36.02%, 383 txs) verified.
+  -- Gross volume includes self-transfers, tests, and 97 role overlaps; not confirmed theft or tied to lures.
+  -- 6.57M USDT predated October 2025, precluding attributing the full family to the TronFerno demo label.
+  -- On Dec 19, 4,941 source IDs held open USDT allowances (4,575 unlimited; 3,679 at zero USDT balance).
+  -- Later Oct-Dec pairs included 356 finite approvals (331 on newer spenders; preset limits >= 100k USDT).
+  -- Across three linked spenders, 603 addresses held unlimited approvals on Dec 19 (0 finite; 19 role overlaps).
+  -- Excluding those 19 overlaps leaves 584 addresses, of which 564 (96.6%) held zero USDT balance.
+  -- Three non-overlapping pairs had explorer-verified repeat USDT calls 35, 166, and 384 days apart.
+- Defenders can look for:
+  -- HTTP logs showing POST /enc/start (200) and POST /send_log (200) to one host within 120s (incl. page host).
+  -- Exact lure hostnames on shared hosting platforms; never block parent domains or public RPC endpoints.
+  -- Any nonzero TRC-20 USDT approval (unlimited or finite) on TRON wallets, including zero-balance wallets.
+  -- Audit approvals against legitimate USDT (TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t; do not block) and revoke.
+  -- Separate triage stages: DNS lookup != HTTP 200 session != wallet connect != signed Approval != Transfer.
+
+INDICATORS:
+
+Active session backend domain:
+
+- api-tronhealth[.]com
+
+Historical session backend domain:
+
+- tronscanner-api[.]com
+
+Recent lure and integration-demo domains (match exact hostnames only; do not block shared-hosting parent domains):
+
+- amlcheker[.]com
+- snkersercs[.]club (browser game lure; single capture)
+- xrpl-community[.]com (page labeled TronFerno Demo; Dec 13 capture; domain also has earlier unrelated malware-trail history)
+- jjdksladjk213213asldjk[.]com (page labeled TronFerno Demo; Dec 24 capture)
+- amlscores[.]com
+- 52tron[.]com
+- hifibridge[.]org
+- usdd[.]click
+- amlguard-one.vercel[.]app
+- amlscan-trc20.vercel[.]app
+- aml-scan-risk.vercel[.]app
+- trustledgeraml.vercel[.]app
+- amlchecks.vercel[.]app
+- cryptochecker-aml.vercel[.]app
+- aml-trx-scan.vercel[.]app
+- amlscan-trx.vercel[.]app
+
+Article-linked AML lure domains (match exact hostnames only):
+
+- aml-fastscan.vercel[.]app
+- amlsave.vercel[.]app
+- cryptoaml.netlify[.]app
+
+December 10 same-host session domains (sent /enc/start and /send_log to own hostname via style.js):
+
+- amlview[.]org (also migrated external backend; retained style.js and homepage hash)
+- stake-usdd[.]com (also migrated external backend; retained style.js and homepage hash)
+- amltron[.]com (also migrated external backend; retained style.js)
+- swap-byreal[.]net
+- ring-protocol[.]com
+- invariant-exchange[.]net
+- skate-amm[.]com
+
+Earlier reported and migrated AML lure domains:
+
+- amlbotfree[.]org (cited in public Nov 24 complaint)
+- amlcrystal[.]com (migrated backend; retained style.js)
+- justlend-defi[.]org (migrated backend; retained style.js and homepage hash)
+- tronbridge[.]net (migrated backend; retained snow-animation[.]js)
+
+Linked TRON mainnet TRC-20 spender contracts for independent allowance auditing (not proven as requested by the above pages; on-chain addresses only):
+
+- TXnDibB9a6wGHJMPxxmXT8mAgQHf4cN3ED - Repeat calls 35 days apart (Nov 2 to Dec 8, 2026); cited in public Nov 24 report naming amlbotfree[.]org
+- TGu4vMXrBaayzFxiXxA6UuytuLdEZH2dvG - Repeat calls 166 days apart (Jul 1 to Dec 15, 2026); linked via Nov 8-12 explorer-verified payout & deployer funding
+- TAnRQq1iRHFzJYRJke3PAjwigqhjT53xww - Repeat calls 384 days apart (Nov 20, 2025 to Dec 9, 2026); linked via payout and deployment-funding evidence
+
+REFERENCES:
+
+- https://www.malwarebytes.com/blog/scams/2026/08/scammers-are-using-fake-crypto-aml-checkers-to-drain-your-wallet
+- https://developers.tron.network/docs/trc20-protocol-interface
+- https://support.tronscan.org/hc/en-us/articles/900006136346-TRONSCAN-Released-the-Cancel-Contract-Approval-Feature
+- https://blockaid.io/blog/frontend-hijacking-and-the-web2-attack-surface-threatening-web3-protocols
+- https://ransom-isac.org/blog/the-daas-formerly-known-as-inferno/
+- https://github.com/amenex75/tron-drainer-tracker/blob/1ce74b069ff7df52b49837f9da460060279c3a2f/lib/tron_hunt.py#L64
+- https://urlscan.io/result/01a2a25a-7f69-7442-a33b-ed093d65e374/
+- https://urlscan.io/result/01a2a152-fdf6-735e-9994-42989d410cab/
+- https://urlscan.io/result/01a26f3a-70f6-71a5-b2af-9bf0d4e26ce5/
+- https://urlscan.io/result/01a2a7e0-d6e6-771b-9423-22d3a9449b03/
