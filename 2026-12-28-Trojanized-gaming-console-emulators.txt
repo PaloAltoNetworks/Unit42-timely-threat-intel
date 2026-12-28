@@ -1,0 +1,73 @@
+2026-12-28 (Monday): Console Gaming-Themed Lures Distribute Trojanized Emulators
+
+AUTHOR:
+
+- Shazan Khaja
+
+NOTES:
+
+- Following community disclosures on lures impersonating gaming console emulators, we investigated a Go RAT and cryptocurrency miner campaign.
+
+DETAILS:
+
+- Following initial open-source community disclosures, we investigated trojanized emulator lures.
+- Community disclosures tracked this activity in GitHub issues zortos293/Lichii #545 and XSEmu #128.
+- Lure sites impersonate gaming console emulators with visual themes based on popular games.
+- ZIP archives contain packages for freely-available emulators like Lichii, XSEmu, Longshot, RSCode.
+- But they packages contain malicious DLL files for;
+  -- Side-loading
+  -- Python staging
+  -- Go RAT
+  -- Cryptocurrency miners.
+- Prior public OSINT telemetry (Threat.Zone and Abuse.ch ThreatFox):
+  -- Public feeds track the decoded Go RAT (boing_payload.exe) as the Elevator / ChromElevator family.
+  -- Prior sandbox telemetry noted C:\Windows\Fonts\calc.exe (renamed cloudflared) and charmap.exe.
+  -- Public telemetry logged cloud service tunneling via: calc.exe tunnel --url hxxp[:]//localhost:49912
+  -- Previously disclosed Go RAT and launcher SHA-256 hashes are listed in INDICATORS section below.
+- Primary esults of our reverse-engineering and infrastructure analysis:
+  - Malware from the downloaded ZIP archives set persistence via Run key "Microsoft Display Driver Manager".
+  - Staged files include %LOCALAPPDATA%\Programs\Python\Python399\python3\exec.py and lichii.exe.
+  - lichii.exe uses DLL side-loading to execute opengl64x.dll.
+  - Reversing the side-loaded DLL revealed a BNB Smart Chain contract returning C2 domains as listed in the INDICATORS section.
+  - Infrastructure analysis linked the Go RAT to a cPanel account at waterseas[.]xyz.
+  - Its Let's Encrypt cert lists revictory.org.waterseas[.]xyz and www.revictory.org.waterseas[.]xyz.
+
+INDICATORS:
+
+URLs:
+
+- hxxps[:]//americaslauncher[.]org/AmericasLauncher-v2.1.7-win-x64.zip
+- hxxps[:]//lichii[.]org/downloads/lichii-win64.zip
+- hxxps[:]//longshotrecomp[.]com/LongshotLauncher.zip
+- hxxps[:]//rscode[.]dev/downloads/RSCode.zip
+- hxxps[:]//victorynvidia[.]org/downloads/VIctory-NVIDIA.zip
+- hxxps[:]//vodkalauncher[.]com/downloads/vodka-win64.zip
+
+Domains:
+
+- atomicplanets[.]cc
+- cosmicsky[.]cc
+- dongphucasian[.]com
+- dpdc737.dpdatacenter[.]com
+- revictory.org.waterseas[.]xyz
+- seaofstar[.]st
+- waterseas[.]xyz
+- www.revictory.org.waterseas[.]xyz
+
+SHA-256 hashes:
+
+- 0aa11cb39ceab525d460298752bc30db72f9f1d9fbd8701cca70e90bd5ed7243 - RSCode.zip from rscode[.]dev
+- 17566fa9fa8409e0f51b7ab09c45901d026bc89e40d2bbe34c533e9b448ab1d0 - LongshotLauncher.exe
+- 1c9ec045c154c6f5a77fdfc3a3dac59270db0d37d5b21778053587a07f0bb19e - XSEmuLauncher.zip
+- 3a440e219f34d49723ab798abc36e98ff0d8cc680e285407013ad56a63773bc7 - LongshotLauncher.dll
+- 3d85f47b2c0528ff450cf1b93c8d4f3c2da0edc99cee99bc1c449a93054688c0 - opengl64x_h.dll
+- 9142beebf6c7c20165c07c01a2166c8345e200c4d8c80c652e5bc791ca2c8df3 - boing_payload.exe (Elevator / ChromElevator, prior public OSINT)
+- c1a7b8883b29c67eaba1d2853c3d16265a6a84cf944dbcb5cb64a79e7a6ff79d - opengl64x.dll
+- cd5843cd5ddd4db28cb7ae97b0942273bd3c1794b8955a32503b2c453b82cfa3 - XSEmuLauncher.exe
+- da27bb51d82d14600da3e8d5fa87087641c9db09e9850365adbf7d2b54e518b4 - lichii-win64[.]zip (trojanized)
+- dddc521c55c18db3c0dc567a28d0902a20ee3ae594a47960be8a862e73a9ae04 - LongshotLauncher.zip
+- e62648bb5f5a57da9f54cf29f46708c710ea0c29db897b61901406495bab5c7c - lichii.exe (trojanized)
+- e87b4995d6a58348ae4407b153bd4d96b7d179a5c07eaf45f00b9cef2c5da5f9 - Go RAT decoded from boing (Elevator / ChromElevator, prior public OSINT)
+- ee752b7c178b72a7ab6e677d7954c2012f5dda56205d752d55ee38b8a0522865 - Qt6UX.dll (process hollowing, ChaCha20 loader)
+- f80e898fb4a7b2caf1d2fd3e34f306f284ecd879d96941555991ba2ca0b6eea5 - Qt6UI.dll
+- fe675305434b8a795c7e1835b914872a9011b3706852f6f8a2eafebdc2d21f41 - exec.py (identical across Lichii and vscode-bootstrap.cmd lures)
