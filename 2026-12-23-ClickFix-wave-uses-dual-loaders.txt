@@ -5,8 +5,9 @@ AUTHOR(S):
 - Tomer Sharabi, Akash Labade, Andrea Dsilva
 
 REFERENCES 
-- https://twitter.com/Unit42_Intel/status/2135873848562082252
-- https://www.linkedin.com/feed/update/urn:li:ugcPost:7541639538138308608
+
+- https://www.linkedin.com/posts/clickfix-remusstealer-ugcPost-7541639538138308608-OFMb/
+- https://x.com/Unit42_Intel/status/2135873848562082252
 
 NOTES:
 
