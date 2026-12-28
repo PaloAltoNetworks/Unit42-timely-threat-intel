@@ -4,6 +4,11 @@ AUTHOR:
 
 - Shazan Khaja
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/following-community-disclosures-about-malicious-share-7543427312885702656-e_EC/
+- https://x.com/Unit42_Intel/status/2137661624529895736
+
 NOTES:
 
 - Following community disclosures on lures impersonating gaming console emulators, we investigated a Go RAT and cryptocurrency miner campaign.
