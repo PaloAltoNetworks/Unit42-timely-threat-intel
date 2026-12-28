@@ -13,8 +13,7 @@ DETAILS:
 - Following initial open-source community disclosures, we investigated trojanized emulator lures.
 - Community disclosures tracked this activity in GitHub issues zortos293/Lichii #545 and XSEmu #128.
 - Lure sites impersonate gaming console emulators with visual themes based on popular games.
-- ZIP archives contain packages for freely-available emulators like Lichii, XSEmu, Longshot, RSCode.
-- But they packages contain malicious DLL files for;
+- ZIP archives contain packages for freely available emulators, but the packages contain malicious DLL files for:
   -- Side-loading
   -- Python staging
   -- Go RAT
@@ -23,10 +22,10 @@ DETAILS:
   -- Public feeds track the decoded Go RAT (boing_payload.exe) as the Elevator / ChromElevator family.
   -- Prior sandbox telemetry noted C:\Windows\Fonts\calc.exe (renamed cloudflared) and charmap.exe.
   -- Public telemetry logged cloud service tunneling via: calc.exe tunnel --url hxxp[:]//localhost:49912
-  -- Previously disclosed Go RAT and launcher SHA-256 hashes are listed in INDICATORS section below.
-- Primary esults of our reverse-engineering and infrastructure analysis:
+  -- Previously disclosed Go RAT and launcher SHA-256 hashes are listed in the INDICATORS section below.
+- Primary results of our reverse-engineering and infrastructure analysis:
   -- Malware from the downloaded ZIP archives set persistence via the Windows registry
-    -- This is dune through a Run key named "Microsoft Display Driver Manager"
+    -- This is done through a Run key named "Microsoft Display Driver Manager"
   -- Staged files include %LOCALAPPDATA%\Programs\Python\Python399\python3\exec.py and lichii.exe.
   -- lichii.exe uses DLL side-loading to execute opengl64x.dll.
   -- Reversing the side-loaded DLL revealed a BNB Smart Chain contract returning C2 domains as listed in the INDICATORS section.
