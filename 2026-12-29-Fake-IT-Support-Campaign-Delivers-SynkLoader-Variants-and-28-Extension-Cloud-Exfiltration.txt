@@ -1,0 +1,80 @@
+2026-12-29 (Tuesday): Fake IT Support Campaign Delivers SynkLoader Variants and 28-Extension Cloud Exfiltration
+
+AUTHOR:
+
+- Or Cohen
+
+ORIGINAL REFERENCE:
+
+- Expel, "SynkLoader: when you throw in everything but the kitchen sink" (2026-08-20): 
+  https://expel.com/blog/synkloader-when-you-throw-in-everything-but-the-kitchen-sink/
+- 2026-12-09: Fake IT support Scam Delivers Mister Shell RAT and EtherRAT Dropper:
+  https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-09-Fake-IT-support-for-Mister-Shell-RAT-and-EtherRAT-Dropper.txt
+
+NOTES:
+
+- Between Nov. 20 and Dec. 10, 2026, we tracked a fake IT support social engineering campaign.
+- The campaign led to three confirmed intrusions at one organization.
+- Connections or lookups to the same staging and C2 hosts also occurred at two other organizations.
+- Actors pose as IT help desk staff over external chat and voice calls.
+- Victims are guided to run remote-support tools, staged droppers, or shell transfer commands.
+- Since our Dec. 9, 2026 TTI post on fake IT support scams, this wave deploys SynkLoader (nn.py) variants.
+- Two dropper tracks were observed: a batch script (DefenderUpdate.bat) and a "FactAuth" MSI (wmbupd.msi).
+- Both unpack portable Python into randomized 9-character folders under %LOCALAPPDATA% and install web3.
+- Both run nn.py against cloud-hosted C2 hostnames; the MSI track also queries a public testnet RPC.
+- In two intrusions (Nov. 27 and Dec. 10), operators ran an identical 28-extension cloud upload command.
+- In the Nov. 27 intrusion, roughly 43.8 GB was uploaded over about 80 minutes.
+
+DETAILS:
+
+- Batch dropper track (Nov. 20, 2026):
+  -- A shell command downloads DefenderUpdate.bat from cloud storage into C:\Users\Public\Downloads\.
+  -- The script unpacks portable Python into C:\Users\[username]\AppData\Local\<9-char>\.
+  -- It installs pythonnet, pywin32, pywinpty, websockets, and web3, then writes a C2 hostname to ML.txt.
+  -- It extracts an embedded Python backdoor (nn.py) and launches it via pythonw.exe.
+  -- Operators added randomized 7-character scheduled tasks and ran hidden shells for directory enumeration.
+  -- This intrusion communicated with cloud-hosted C2 hostnames and the C2 server listed below.
+- MSI dropper track (Dec. 10, 2026; staging and C2 hostnames also seen Dec. 7 - Dec. 9):
+  -- After remote-support tool use, msiexec.exe /i installs wmbupd.msi (FactAuth, custom action LaunchGUP).
+  -- The installer runs start.py and unpacks portable Python with web3 into %LOCALAPPDATA%\<9-char>\.
+  -- It launches pythonw.exe on nn.py, querying a public blockchain testnet RPC and a cloud-hosted C2.
+  -- Testnet RPC observed: ethereum-sepolia-rpc[.]publicnode.com (legitimate public service; do not block).
+- Standardized 28-extension cloud exfiltration command (Nov. 27 and Dec. 10, 2026):
+  -- Operators ran azcopy.exe copy with container-scoped access tokens (sv=2026-02-06, sr=c, sp=racwl).
+  -- Flags used: --include-after 2019-01-01T00:00:00Z --recursive --overwrite=false.
+  -- Extensions (1-14): *.pst;*.pdf;*.xlsx;*.xls;*.xlsm;*.xlsb;*.xltx;*.csv;*.docx;*.doc;*.rtf;*.ppt;*.pps;*.sql
+  -- Extensions (15-28): *.bak;*.sqlite;*.mdb;*.accdb;*.qbw;*.qbb;*.qbm;*.qba;*.qby;*.qbx;*.dwg;*.txt;*.png;*.jpg
+- Defenders can look for:
+  -- pythonw.exe or python.exe running nn.py or start.py from 9-character folders under %LOCALAPPDATA%\.
+  -- Pip installations of web3, pywinpty, pywin32, and pythonnet on standard workstations.
+  -- MSI installs matching UpgradeCode {BD8D1EDE-0B01-44A4-83F7-00382729959B} or custom action LaunchGUP.
+  -- azcopy.exe from user Downloads using --include-after 2019-01-01T00:00:00Z and 28-extension patterns.
+  -- Workstation Python connections to public blockchain testnet RPCs or the exact C2 hostnames below.
+
+INDICATORS:
+
+SHA-256 hashes of SynkLoader droppers:
+
+- e448c68fe2f59aa63f398dfb2796e2b6e9b67a80e09e49cfec6e9a065b68244e (wmbupd.msi - FactAuth MSI dropper)
+- 0ae6de85506edd19c81335ad628e9254b5b1a059995bb5b0ef1db18f03313703 (DefenderUpdate.bat - batch dropper)
+
+Staging and exfiltration cloud storage endpoints (block exact hostnames only; do not block parent cloud domain or shared cloud IP addresses):
+
+- gearstechlow.blob.core.windows[.]net (wmbupd.msi staging host)
+- cloudmint.blob.core.windows[.]net (DefenderUpdate.bat staging host)
+- tracemesh.blob.core.windows[.]net (exfiltration destination)
+- devanvil.blob.core.windows[.]net (exfiltration destination)
+
+Command and control server info (for cloud-hosted entries, block exact hostnames only; do not block shared cloud IP addresses or parent domains):
+
+- servpackage[.]com - 216.245.184[.]11
+- updateng.southcentralus.cloudapp.azure[.]com
+- updapi.centralus.cloudapp.azure[.]com
+- msdocker.centralus.cloudapp.azure[.]com
+- localweb.centralus.cloudapp.azure[.]com
+
+Other indicators:
+
+- MSI UpgradeCode: {BD8D1EDE-0B01-44A4-83F7-00382729959B} (FactAuth / LaunchGUP)
+- File names: DefenderUpdate.bat, wmbupd.msi, start.py, nn.py, ML.txt
+- Install path: C:\Users\[username]\AppData\Local\<9-char>\nn.py
