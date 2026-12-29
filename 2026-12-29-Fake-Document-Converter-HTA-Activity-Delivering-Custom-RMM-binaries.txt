@@ -1,0 +1,133 @@
+2026-12-29 (Tuesday): Fake Document-Converter HTA Activity Delivering Custom RMM Binaries
+
+AUTHORS:
+
+- Vlad Shteinberh, Tomer Sharabi, Dudu Hillel, Alexander Tasse
+
+NOTES:
+
+- Fake PDF-to-Excel HTA lures deliver a custom 64-bit C++ RMM implant.
+- Activity spans InfraSync and SysCore Technologies Agent builds (v1.0.0-2.0.21).
+- Later builds add OTA updates, a helper binary, and an overlay trailer.
+- Uses /hta_smuggling/ staging, HTTPS APIs, and TCP daemons on 9500/9501.
+- IOCs cover HTA lures, stagers, installers, agents, domains, IP addresses, and URLs.
+
+DETAILS:
+
+- Observed activity:
+  -- HTA lures staged bootstrappers across web hosts and C2 nodes (Oct.-Dec. 2026).
+  -- Bootstrap builds embed shared RSA-4096 signing keys in PE resources.
+  -- Tooling supports screen viewing, input relay, and /api/v1/file-report.
+  -- Dual SYSTEM tasks include -verify-agent recovery to restore removed agents.
+- Defenders can look for:
+  -- Hunt temp folders for HTA lures, .exe.b64 stagers, and *.exej.js helpers.
+  -- Hunt ProgramData InfraSync/SysCore paths and Maintenance/Recovery tasks.
+  -- Hunt HTTPS to /hta_smuggling/ and /api/v1/ plus TCP 9500/9501 banner.
+
+INDICATORS:
+
+SHA-256 hashes of Stage-1 HTA lures (Read: SHA-256 hash - role and file name):
+
+- a91391e3d642c590d07ad50818ef212fe30df5ac6769275baf415b39d219e202 - HTA lure: Arq-CONV-v35085-1452.hta (InfraSync v1.0.46)
+- 967aefa1be270064babcb680fa57cdca7e2e0670d48381ecfc0b9ee72003fd91 - HTA lure: ARQUIVO-Conv-Novo-v34047-1520.hta (InfraSync v1.0.46)
+- 01b0db56c3b20e452e29fefd647f196c509bf17ef9e856f978aee3c2e1bdf59a - HTA lure: arq-cvt-novo-v59560-1542.hta (InfraSync v1.1.0)
+- 6ff27ebf77ac04ae752b3b0ffce818b33da59ad172059a9c98604f10d090a163 - HTA lure: arquivo-convertido-xls-v18105-1447.hta (InfraSync v1.0.46)
+- 91e317c3af090bc8f594f1eb86a945791cba016872a9f040c41b89d65581c782 - HTA lure: Excel-arquivo-Cvt-v25576-1733.hta (InfraSync v1.0.46)
+- c637d643d29965afe65487dfd05ce5d72702940e8692c9a101f0627add42c416 - HTA lure: ARQ-Excel-CONV-v93680-1412.hta (InfraSync v1.0.46)
+- 372b9e46f5a05e40907996cceec9ddfd5726be74ffbd6f94afc8e235394c7d1b - HTA lure: ExcelCONvertido-v98475-2137.hta (InfraSync v1.0.0)
+- 3e03907f650f4bdfc91302ed3dbcf701709ee071d34649266b7f08123b08ee53 - HTA lure: ARQ-Excel-CONV-v23665-0640.hta (InfraSync v1.0.46)
+- 0bda50220371833705c90cd4b81e4c162af346e63bcd0757323df09e2caf6af1 - HTA lure: 99b696cf1d560965dafc037671f5a154.hta (InfraSync v1.0.46)
+- 900658eb76ffadac049faa09dbb08e56617a98f5e76a09665ef0c2929b7f600a - HTA lure: NOVO-Arquivo-convert-v26979-1239.hta (InfraSync v1.0.46)
+- 02b79b3aaf0e02a5a6794e4718b004890c6eed92978b3f59c6eeddf74c675e92 - HTA lure: 0d09f5f9bcfa1bd3fdef2402e92f8e9c.hta (InfraSync v1.0.46)
+- 095527c1037f2b7a2a39c37bd8efa23efc5233b231ecbdda276b15717952f854 - HTA lure: 0831b42036731f11fdda29f1dea36670.hta (InfraSync v1.0.46)
+- 28633d625126453a476a4bc15978673d8aaeb5836336b9a84beb9670d758657e - HTA lure: 8ac69ad02bd8aebfd2c3f248d850aac3.hta (InfraSync v1.0.46)
+- cf0dd1d185e4bfd5e30c36650f758d34492f5c1f33b151bacb5115245e4f91d4 - HTA lure: $RIEKVO1.hta (InfraSync v1.0.47)
+- 725cccafcb5a55b101a9cd53992d1cd5ac1f04823864f331b444f93082cfe6cb - HTA lure: 14ccd8cdf10d51cd4280c26cbbf80491.hta (InfraSync v1.0.46)
+- 491042e036bc31655422d1e3ac484e30073f36afe187e1ce227acb8b227720ff - HTA lure: doc-Exl-CONV-v72390-1714.hta (InfraSync v1.0.46)
+- f95d5ca739f86e75c671136606b1dfae237f779c2da07c9c06ffa816c105e7a9 - HTA lure: doc-ex-v61680-2133.hta (InfraSync v1.0.46)
+- 5c320e20f84c5bb975c3cdd3d6a8999d5b1f681262f3f4808ca57e0b79272af9 - HTA lure: Arq2424-v43842-1243.hta (SysCore v2.0.5)
+- cf70d6164118e366ce5187487673ad12af94cb647db346d9d8ce5ac0b5ca8425 - HTA lure: EXCEL-Arq-Cvt2322-v23578-1643.hta (SysCore v2.0.5)
+- a7ae7688be7a00abec6c8ef7ca800331d87b5d79834414f2c9389cb2f04691ae - HTA lure: NOVO-Arquivo-cont8787-v55426-1418.hta (SysCore v2.0.18)
+- 16c0f1a45e8aab9b602356fa6ac89d26544c1f99cd8d5cebd97df2d86be971d2 - HTA lure: arq-cvt-pdf-xls0351-v62100-1634.hta (SysCore v2.0.19)
+- 56ede3b8dc33aaa28a444bf45f52cdec7233f43a31f085dec8ab8a2336a95904 - HTA lure: unnamed HTA sample (SysCore v2.0.18-v2.0.19)
+- a06b15f8ec4a5c38c201347a29d36749b9dd97ca607f3b7727fa410016d0158a - HTA lure: ARQ-CONV3465-v77101-2241.hta (SysCore v2.0.21)
+
+SHA-256 hashes of Stage-1.5 Base64-encoded Bootstrap staging files (Read: SHA-256 hash - role and file name):
+
+- a066c6dad3a1d679053b245984d5e1296e7e09d3be89aa9152f6b3dcd80e99d0 - Base64 Bootstrap stager: IS-Setup-1.0.0-6358.exe.b64 (v1.0.0)
+- 9a55bc9eee92efe50fdb4d734f4661bcd1fb2d69fdb9540a1a39257c2814fc2f - Base64 Bootstrap stager: IS-Setup-1.0.46-4535.exe.b64 (v1.0.46)
+- 0bfae2286832019851235f6b0ece5dec1e89cd0f07888d32cb9798e2824b7a98 - Base64 Bootstrap stager: IS-Setup-1.0.46-8955.exe.b64 (v1.0.46)
+- 9a86869ee6cf1ccd44266abf11cfa0283a2d18b29390fd03290374eb070bb310 - Base64 Bootstrap stager: IS-Setup-1.0.47-5478.exe.b64 (v1.0.47)
+- 44e84ebfc7486939a3b99e01c15b09ef9c2cc40fe9a31d19e7b00af01d731695 - Base64 Bootstrap stager: SC-Maintenance-2.0.5-6356.exe.b64 (v2.0.5)
+- 97e5d9ad9c2ca6eb57192a040feb0b652ddd331a2f15079cb1faa9d1a4777194 - Base64 Bootstrap stager: IS-Setup-2.0.18-7371.exe.b64 (v2.0.18)
+- 1ed294a41c7ac03c8aa56c601dfbbecd0ba2533ef07fe0fbc09bcd1db50a03f4 - Base64 Bootstrap stager: IS-Setup-2.0.19-9165.exe.b64 (v2.0.19)
+
+SHA-256 hashes of Stage-2 Bootstrap installers (Read: SHA-256 hash - role and file name):
+
+- 96d5ab1bd49191a9b36fd1127af4eba0c287cd0e587781cbadbd3b4378c0418e - Bootstrap installer: IS-Setup-1.0.46-4600.exe / InfraSync-Bootstrap.exe (v1.0.46)
+- c32427c7006137c7ec71183f1928fa165915a75337c0bb99695cd5b8dc2128ba - Bootstrap installer: IS-Setup-1.0.46-3575.exe / InfraSync-Bootstrap.exe (v1.0.46)
+- 84c8eb00352a625da297f52637115d9032fb0f4f3e67982be4a084ff4b1a62e0 - Bootstrap installer: IS-Setup-1.0.46-4535.exe / InfraSync-Bootstrap.exe (v1.0.46)
+- 151b757ada2b223f00aea074376da3d6000506752cd9d5fae0d273cd8e52c4e1 - Bootstrap installer: IS-Setup-1.0.0-6358.exe / InfraSync-Bootstrap.exe (v1.0.0)
+- 403f9ec841eba46a9a70dc183cc336ca608c5a464bd501008e64c01cf8c0f854 - Bootstrap installer: InfraSync-Bootstrap.exe (v1.0.46)
+- 16036ef6824e2776353889e8e5a3b6e1d24ea10adbbb331ddb2a3f7e5338e0c1 - Bootstrap installer: IS-Setup-1.0.46-8955.exe / InfraSync-Bootstrap.exe (v1.0.46)
+- dbf101632c103d8379cb3f31796b75b5f209bc1628bf241f37ef3958b591694e - Bootstrap installer: IS-Setup-1.0.0-8100.exe / InfraSync-Bootstrap.exe (v1.0.0)
+- 481e0193e639f414b397d4a9ce35f7572b0aabda53666273d8bbec3a722ac9b4 - Bootstrap installer: IS-Setup-1.0.47-5478.exe / InfraSync-Bootstrap.exe (v1.0.47)
+- 89e1655ad6b9077875a91c3e565c5964ff73a066a7ea901006b1e4f0e805cf2a - Bootstrap installer: SC-Maintenance-2.0.5-6356.exe / SysCore-Bootstrap.exe (v2.0.5)
+- 43a2318c1502733a0987b95e9fa72ea33d5a9ba5874fb6e542ade16825c4210b - Bootstrap installer: IS-Setup-2.0.18-7371.exe / InfraSync-Bootstrap.exe (v2.0.18)
+- 65eb8523ad719dfaec370dd0f7f6451250d2c67bf23f88d06bf0fa5214643d17 - Bootstrap installer: IS-Setup-2.0.19-9165.exe / InfraSync-Bootstrap.exe (v2.0.19)
+
+SHA-256 hashes of Stage-3 RMM agent implants, embedded helper, and OTA updater (Read: SHA-256 hash - role and file name):
+
+- e88e0a1c6aaf3bf6a32a159b1038417e26a41d737eb981ea6250467601dd8415 - RMM agent implant: infra-sync-agent.exe (v1.0.46)
+- 32676f4e73c3b8514d04f86dd8914c73e29d56f8cbd41d70dbad85b3fe0d41a3 - RMM agent implant: infra-sync-agent.exe (v1.0.46)
+- 8f85f57190cce1db7423ab4761f727f7b7f51268a60895e38b03177e9ffd8f03 - RMM agent implant: infra-sync-agent.exe (v1.0.46)
+- dfd02480f1ef8194f61495e29925800f0e62fa435e3234d6114ecbbcaf6a5d7f - RMM agent implant: infra-sync-agent.exe (v1.0.0)
+- 7bfb30a8c13ac0f507a5d8a25ddbbdde5eacce27b84ff2abb71f6e6db547fbc2 - RMM agent implant (stripped): infra-sync-agent.exe (v1.0.0)
+- e0025efba6057b539c80fb1c279fccf4ff4849b92d252c17a42a122e70ac2c40 - RMM agent implant: infra-sync-agent.exe (v1.0.47)
+- 012de8cfe80b2cb1d4d27feb538f034f2f622c914d767f3c39695e8545f25d50 - RMM agent implant: syscore-agent.exe (v2.0.5)
+- 86ef48ae4d8b31f7c8d723bc71822373615c59515f7d84a6a687aaa99a9a6fc1 - RMM agent implant (OTA-updated): infra-sync-agent.exe (v2.0.5)
+- bfd96e7d7bd164efbd22c73c30837f226c83e4b9dc3c834b789123450ac8a88a - RMM agent implant (stripped): syscore-agent.exe (v2.0.19)
+- 637fb2dc8606e0a95f0d5de3f4625cde205b88f7f27103e4a5044a52f27a89f1 - Embedded screen-capture and input helper: we4q12b.exe (embedded in syscore-agent.exe v2.0.19)
+- 6ae4ed9e81abf9b977e3dbc5ca0a2f08bf7cbbc5186d8cb78ccaacfd295f9066 - OTA agent updater package: 3c3f33ab-c5ee-4a4c-87fb-2cffc0d1fd57[.]pkg (upgrades InfraSync to v2.0.5)
+
+Delivery and command and control domains:
+
+- academetricsecurity[.]tech
+- brtecnologia[.]online
+- cdnmaanger[.]com
+- dr.updateeasy[.]online
+- ebsinformatica[.]pro
+- fidtecnologia[.]online
+- forjaconversorpdf[.]online
+- mhdparticipacoes[.]com
+- ti-next[.]cloud
+- updateeasy[.]online
+
+Dedicated command and control IPv4 addresses (ports 443, 9500, 9501):
+
+- 139.59.32[.]221
+- 142.93.132[.]27
+- 143.110.247[.]250
+- 152.42.128[.]178
+- 165.232.178[.]45
+- 167.71.70[.]111
+- 168.144.127[.]212
+- 206.189.3[.]36
+
+Observed delivery and command and control URLs:
+
+- hxxps[:]//academetricsecurity[.]tech/api/v1/checkin
+- hxxps[:]//academetricsecurity[.]tech/api/v1/enroll
+- hxxps[:]//cdnmaanger[.]com/api/v1/checkin
+- hxxps[:]//cdnmaanger[.]com/api/v1/enroll
+- hxxps[:]//ebsinformatica[.]pro/api/v1/checkin
+- hxxps[:]//ebsinformatica[.]pro/api/v1/enroll
+- hxxps[:]//fidtecnologia[.]online/api/v1/checkin
+- hxxps[:]//fidtecnologia[.]online/api/v1/diagnostic-report
+- hxxps[:]//fidtecnologia[.]online/api/v1/enroll
+- hxxps[:]//fidtecnologia[.]online/api/v1/report
+- hxxps[:]//forjaconversorpdf[.]online/hta_smuggling/hta_fetch.php
+- hxxps[:]//mhdparticipacoes[.]com/api/v1/checkin
+- hxxps[:]//mhdparticipacoes[.]com/api/v1/enroll
+- hxxps[:]//ti-next[.]cloud/api/v1/enroll
+- hxxps[:]//updateeasy[.]online/api/v1/enroll
