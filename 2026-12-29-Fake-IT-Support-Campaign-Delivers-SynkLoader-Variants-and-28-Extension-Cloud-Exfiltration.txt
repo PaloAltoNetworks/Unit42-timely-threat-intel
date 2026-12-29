@@ -4,7 +4,12 @@ AUTHOR:
 
 - Or Cohen
 
-ORIGINAL REFERENCE:
+REFERENCES:
+
+- 
+- 
+
+ORIGINAL REFERENCES:
 
 - Expel, "SynkLoader: when you throw in everything but the kitchen sink" (2026-08-20): 
   https://expel.com/blog/synkloader-when-you-throw-in-everything-but-the-kitchen-sink/
