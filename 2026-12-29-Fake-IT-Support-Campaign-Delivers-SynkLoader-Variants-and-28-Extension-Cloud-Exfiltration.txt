@@ -1,4 +1,4 @@
-2026-12-29 (Tuesday): Fake IT Support Campaign Delivers SynkLoader Variants and 28-Extension Cloud Exfiltration
+2026-12-29 (Tuesday): Fake IT Support Campaign Delivers SynkLoader Variants and Cloud Exfiltration for 28 File Extensions
 
 AUTHOR:
 
