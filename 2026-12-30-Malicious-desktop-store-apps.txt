@@ -5,8 +5,9 @@ AUTHORS:
 - Joshua Nikolson, Gabriel Sestieri
 
 REFERENCES:
-- https://twitter.com/Unit42_Intel/status/2138339352895721509
-- https://www.linkedin.com/feed/update/urn:li:ugcPost:7544105042199367682
+
+- https://www.linkedin.com/posts/synkloader-share-7543874762226200576-bPBg/
+- https://x.com/Unit42_Intel/status/2138339352895721509
 
 ORIGINAL REFERENCES:
 
