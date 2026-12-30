@@ -1,4 +1,4 @@
-2026-12-30 (Wednesday): PyPI Telegram Bot-Hosting: Build-Backend Hook Packages That Reported to One Telegram Bot
+2026-12-30 (Wednesday): PyPI-Hosted Telegram Bots: Build-Backend Hook Packages That Reported to One Telegram Bot
 
 AUTHORS:
 
