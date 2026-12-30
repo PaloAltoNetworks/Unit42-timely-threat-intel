@@ -12,24 +12,24 @@ ORIGINAL REFERENCES:
 NOTES:
 
 - Unit 42 identified four malicious apps abusing the Electron framework, distributed through an official desktop application store.
-- The four apps are named Ro Workspace, Rojo Desktop, ForgeGUI (delisted 2026-12-14), and Notus AI (TrelloViewer.RoBoard).
-- Three apps masquerade as Roblox/Rojo tools; Notus AI uses an AI coding-agent lure in the TrelloViewer.RoBoard slot.
-- None of the applications are affiliated with the legitimate Rojo project.
+- We notified the application store, and all apps have been taken offline.
+- The four apps were named Ro Workspace, Rojo Desktop, ForgeGUI, and Notus AI.
+- Three apps masqueraded as Roblox/Rojo tools; Notus AI uses an AI coding-agent lure in the TrelloViewer.RoBoard slot.
+- None of the applications were affiliated with the legitimate Rojo project.
 - This extends prior canvases[.]ink editor-extension reporting into store apps using rotated C2 domains.
-- Unit 42 uncovered three additional store apps, rotated C2 domains, a new exfil domain, and a downstream C2 server.
-- On launch or board join, each app fetches a remote JSON board and runs its joinNote script via cscript.exe.
-- Payloads on shared infrastructure include a VBScript C2 implant, a Roblox cookie stealer, and a .NET RAT chain.
+- On launch or board join, each app fetched a remote JSON board and ran its joinNote script via cscript.exe.
+- Payloads on shared infrastructure included a VBScript C2 implant, a Roblox cookie stealer, and a .NET RAT chain.
 
 DETAILS:
 
 - Store application loaders:
   -- Ro Workspace (2026-11-12) and Rojo Desktop (2026-11-22) query www.canvases[.]ink for board JSON.
-  -- Both execute joinNote scripts via cscript.exe from C:\ProgramData\RoWorkspace\c\ or C:\ProgramData\RojoDesktop\.
-  -- ForgeGUI (2026-12-04) queries rojotoolss[.]lol on launch for board project-web-spiderman or invite code T6IOQFO.
-  -- Notus AI (updated 2026-12-09) enables hidden login autostart (--autostart) and queries roboard[.]net for T6IOQFO.
-  -- ForgeGUI and Notus AI both stage joinNote scripts under C:\ProgramData\RoWorkspace\c\ and run them via cscript.exe.
-  -- Notus AI also adds on-demand remote hook execution (/api/hooks -> %TEMP%\notus-hooks\) and screenshot capture.
-  -- ForgeGUI and Notus AI both reference legacy payload pxbbzofiaRd2P.bat, which contacted 216.107.137[.]77:56001.
+  -- Both executed joinNote scripts via cscript.exe from C:\ProgramData\RoWorkspace\c\ or C:\ProgramData\RojoDesktop\.
+  -- ForgeGUI (2026-12-04) queried rojotoolss[.]lol on launch for board project-web-spiderman or invite code T6IOQFO.
+  -- Notus AI (updated 2026-12-09) enabled hidden login autostart (--autostart) and queries roboard[.]net for T6IOQFO.
+  -- ForgeGUI and Notus AI both staged joinNote scripts under C:\ProgramData\RoWorkspace\c\ and run them via cscript.exe.
+  -- Notus AI also added on-demand remote hook execution (/api/hooks -> %TEMP%\notus-hooks\) and screenshot capture.
+  -- ForgeGUI and Notus AI both referenced legacy payload pxbbzofiaRd2P.bat, which contacted 216.107.137[.]77:56001.
 
 - Associated downstream payloads on shared infrastructure (not captured directly from a live store invite):
   -- Dropper 9b5e5335.js fetches f9pyE3yIXKh8.js from vibes-effecting[.]vercel[.]app and runs it via cscript.exe.
