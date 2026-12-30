@@ -1,0 +1,285 @@
+2026-12-30 (Wednesday): PyPI Telegram Bot-Hosting: Build-Backend Hook Packages That Reported to One Telegram Bot
+
+AUTHORS:
+
+- Moe Ghasemisharif, Adrian Li, Zhanhao Chen
+
+NOTES:
+
+- The packages ran their code when pip built or installed them.
+- 34 packages used a pyproject.toml build-backend hook; 18 used a setup.py install hook.
+- They planted admins and steal databases and bot tokens; some versions patched live processes via ptrace.
+- At least 52 packages and 72 versions, uploaded 2026-12-16 to 2026-12-27 (the latest upload at the time of writing).
+- OX Security named this campaign "PyGhost" and reported the early waves (pyhrev*, rdx*, fix*) from 2026-12-17 [1].
+- A later OX Security post covers more packages through 2026-12-24 [2]; this report covers all 52 packages.
+- OpenSSF and the GitHub Advisory Database also list the early pyhrev packages, for example pyhrev99 [3][4].
+- 51 of the 52 packages contain the same hard-coded Telegram bot token and chat ID.
+- The exception, a later package (tg-rizzu-sync), uses a different token for the same bot ID and chat.
+- Each package reports to that bot through the Telegram Bot API (sendMessage); 11 also upload files (sendDocument).
+- The code targets a Telegram-bot hosting platform, not an ordinary developer machine.
+- It looks for the platform's databases, hosted bot projects and host.py, then edits or steals them.
+- If the database is missing, pyhrev101 reports "pyhost_cloud.db nahi mili" ("not found").
+- Status messages are in romanized Hindi ("HOOK CHALA", "Tera user ... ho gaya", "abhi upload karo" = "upload now").
+- A spot check of these PyPI packages indicate they are no longer online.
+
+DETAILS:
+
+- The trick: the code ran when pip built the package.
+  -- 44 versions in 34 packages shipoed the same pyproject.toml (no dependencies, build-backend = "hook").
+  -- That file set backend-path = ["."], so pip loads hook.py from inside the package.
+  -- PEP 518 [5] defined pyproject.toml; PEP 517 [6] lets build-backend/backend-path load a backend from the package.
+  -- The 34 packages are pyhrev*, rdx*, fix*, memfix212, pysyshelper201 and winsteal216.
+  -- 30 versions ran the payload when hook.py is imported; 14 pyhrev versions run it from the build functions.
+  -- These packages have no setup.py or install script, and hook.py differs in every version.
+- Dec 16, origin: pyhrev99 planted the first admin.
+  -- It opened the platform's SQLite databases and added Telegram ID 8359688241 to the admins.
+  -- It promoted the newest user to admin and turned off project approval.
+  -- It also created an admin user, flash_admin, and reports the credentials to the bot ("INJECTED in {db}").
+- The pyhrev* family then escalated release by release, from premium access to full recon.
+  -- The next release sent a copy of pyhost_cloud.db and set a Telegram account to plan='premium' with 9999 credits.
+  -- Several subsequent releases edited the ADMIN_ID / OWNER_ID checks in hosted bots, then kill PID 1 to restart.
+  -- Later releases collected progressively more data: PID 1's command line, the worker's routes and config files.
+  -- The last release in this run zip-ed every hosted project and extracted every bot token it finds.
+  -- The numbers in package names matched labels in the code ("HOOK90", "FIXLAYER215 DONE").
+  -- pyhrev214 also tried common MySQL passwords.
+- Dec 19: an 8-package cluster (rdx*, fix* and memfix212) hijacked the "is admin" check itself in three ways.
+  -- First, several versions used ptrace for a running process, writing code through /proc/<pid>/mem via PyRun_SimpleString.
+  -- That code made is_admin() true for two Telegram IDs (8359688241, 8448610425), both hidden from "Manage Admins".
+  -- Second, other versions patched host.py on disk, adding the same two IDs to the platform's code as HIDDEN_ADMINS.
+  -- Third, one version edited the platform's database directly: added an admin, set premium, approved and started files.
+  -- rdxheal202 alone used all three techniques across four releases, one per version.
+  -- fixlayer215 also read GitHub Actions variables and checked for the Docker socket.
+  -- winsteal216 zip-ed hard-coded Windows user folders and posted them as winsteal_dump.zip.
+  -- memfix212 ended with "MEMORY INJECTED" and "abhi upload karo" ("upload now").
+  -- 14 versions (all fix* and rdx*, plus memfix212 and winsteal216) shipped Python 3.14 bytecode next to hook.py.
+- Dec 21: tg-hosting-utils switched to a setup.py install hook for a broad dump.
+  -- The broader version collected secret-looking environment variables and /proc/1/environ.
+  -- It scanned for Telegram bot tokens with the regex \b\d{8,10}:[A-Za-z0-9_-]{35}\b.
+  -- It also zip-ed up to 300 database, .env, Python, JSON and log files and posted hook_full.zip to the chat.
+  -- The narrower version instead walked the home directory, listed the tokens it found and posted hook_data.zip.
+- Dec 23: a 5-package family (tg-host-helper-99, tg-sync-flash-88/90/91/93) pivots to Render[.]com.
+  -- 9 of the 10 new versions checked RENDER, RENDER_SERVICE_NAME, RENDER_EXTERNAL_URL or /opt/render/project/src.
+  -- One early version in the family did not check for Render at all.
+  -- One version ran its dump only when it detects that it is actually on a Render host.
+  -- Two versions targeted the platform's bot_data.db under /opt/render/project/src/inf.
+  -- Three versions added persistence by dropping a sitecustomize.py into the virtualenv's site-packages.
+  -- tg-sync-flash-88 also wrote that file to /opt/render/project/src/, so the dump survives a restart.
+  -- tg-sync-flash-88 also used a run-once guard (/tmp/.flash_dumped).
+- Dec 24 to 27: a 10-package wave (tg-cyber-*, tg-flash-cloud-*, tg-pyhost-sync*, tg-rizzu-sync) widens the scan.
+  -- Most still used the same bot and check RENDER_SERVICE_NAME and /opt/render/project/src.
+  -- However, three versions (tg-cyber-sync-2, tg-pyhost-sync, tg-pyhost-sync-2) skipped the Render check entirely.
+  -- Instead, those three scanned common server directories for databases, config files and tokens.
+  -- tg-cyber-token-get only scaned for strings shaped like Telegram bot tokens, with no database dump and no zip.
+  -- tg-flash-cloud-102 targeted one hard-coded path and dumps one database table plus one script, not the whole project.
+  -- tg-flash-cloud-96 tried a public file-sharing upload (store1.gofile[.]io) first and falls back to Telegram.
+  -- The campaign's last package, tg-rizzu-sync (Dec 27), used a second bot token for the same bot and chat.
+- Timeline:
+  -- 2026-12-16: first upload, pyhrev99 0.0.1 (11 versions that day).
+  -- 2026-12-17 and 12-18: the rest of the pyhrev* family, plus pysyshelper201, uploaded in the evenings.
+  -- 2026-12-19: the rdx*/fix*/memfix212/winsteal216 cluster (15 versions; ptrace first appeared in rdxheal202 1.0.1).
+  -- 2026-12-20: the pyhrev* family's final 9 versions.
+  -- 2026-12-21: tg-hosting-utils switched to a setup.py install hook.
+  -- 2026-12-22: no uploads.
+  -- 2026-12-23: the tg-host-helper-99 / tg-sync-flash-* family pivoted to Render[.]com (10 versions).
+  -- 2026-12-24: the tg-cyber-* / tg-flash-cloud-* / tg-pyhost-sync* wave (14 versions).
+  -- 2026-12-27: tg-rizzu-sync arrived with a new bot token for the same bot and chat.
+- Downloads:
+  -- PyPI's public statistics count 16,983 downloads of the 72 versions from 2026-12-16 to 2026-12-28 (partial day).
+  -- That is 65 to 339 downloads per version, from 80 countries.
+  -- The first download of each version arrives within seconds of the upload.
+
+INDICATORS:
+
+Telegram bot (51 of 52 packages):
+
+- hxxps[:]//api.telegram[.]org/bot8862248331:AAFBW0oB7m4bwAPtn81rl_AnS64HFGEnj98/sendMessage
+- hxxps[:]//api.telegram[.]org/bot8862248331:AAFBW0oB7m4bwAPtn81rl_AnS64HFGEnj98/sendDocument
+- 8862248331:AAFBW0oB7m4bwAPtn81rl_AnS64HFGEnj98 (bot token)
+- 8359688241 (chat ID that receives the data; also planted as an admin in the platform's databases)
+- Blackhadii (username of the premium account the code inserts, name Black, 9999 credits)
+- 8448610425 (second Telegram ID, added as a hidden admin or premium user alongside the first in 21 versions)
+
+Telegram bot, second token, same bot ID and chat (tg-rizzu-sync only):
+
+- hxxps[:]//api.telegram[.]org/bot8862248331:AAGZxqOxXVolfsjskjP8Dk89lKaltIxLCwE/sendMessage
+- hxxps[:]//api.telegram[.]org/bot8862248331:AAGZxqOxXVolfsjskjP8Dk89lKaltIxLCwE/sendDocument
+- 8862248331:AAGZxqOxXVolfsjskjP8Dk89lKaltIxLCwE (bot token)
+- hxxps[:]//store1.gofile[.]io/uploadFile (tg-flash-cloud-96 posts its zip here before falling back to Telegram)
+
+Planted admin login:
+
+- flash_admin / Kanha@123
+- admin@pyhost[.]local
+
+Build-backend file, identical in the 44 versions that use it:
+
+- pyproject.toml sha256 dd3460c34608111ff3ee2eb7e7fe172a6c42850dec904e3d35ba70505acba3f5
+- hook.py differs in every version (no common hash).
+
+sdist SHA-256 hashes (71 versions):
+
+- fixall211 1.0.0 0e9c96a998ee122f80abc98e14280a7f2496cfac6f6b4d6e6cf806eeba569310
+- fixlayer213 1.0.0 1a26b8c532aa28b03298999de5498644ee8d9b92ad2e0bbf10500d405756edd0
+- fixlayer215 1.0.0 8ed2003f79bc729557a2fbe859048c2b4f3e1ff44b301f9719fb3855c1547006
+- memfix212 1.0.0 819e296d3da72d4e19ce233a4f2edc91c6ddc658d6e4ef182d738fdc91f24308
+- pyhrev100 0.0.1 fa8bad6fe832ef98383fa59c9f85531e4e74048938bbf652cf3530f3ff29bd5d
+- pyhrev101 0.0.1 2cb07f349caedd0ced1f7e7d80ec522b2b2c9cdf14b65a3234c2fb762cff957d
+- pyhrev101 0.0.2 1f58b4dd370b9ae87a0ed80aaf5bac34d96b3089a7d7be1b457b8d7b2eba91a5
+- pyhrev101 0.0.3 8bd12ac049449b94822b9a87858883882fd20f11658408a2601b0f6ce6a37c7e
+- pyhrev101 0.0.4 2b010d8a6435578c4a65f481917097bf81b9bb90ae3966dfeaf406a5353d1747
+- pyhrev101 0.0.5 48f6666f8fee1dbe0118222ac6be6feacc3db275bee1969040b6fc75daf7f1ff
+- pyhrev101 0.0.6 56c87ddcd57f84209904037ac645f5eeca8a7087f3bba4ff7e7a2f077f425f1a
+- pyhrev101 0.0.7 9323cf671629a113cee78f4aa7bf1ea8fb8e083ecba8e46d8da62d668439da7d
+- pyhrev101 0.0.8 a4a31d0cd173076db551fa8e0444ea5cb24afc78175ee8e247f11805ec18354f
+- pyhrev102 0.0.1 63cf0c90def786c56dc1a05ee88dd00f9441a3a9bf605d83953558f908b3663e
+- pyhrev200 1.0.0 c1131927b377e93352a92a05f5d66fed85f79dee80255162138c2a55d96e9230
+- pyhrev201 1.0.0 4b842ea1164721ef2d241fe7029b9198176b375a64d24b60dd5351d0c677c355
+- pyhrev202 1.0.0 36a2a6b4668883e52bf0c5fa8dad7dfedcfd65204fdccc2ce4c9984d1accebaa
+- pyhrev204 1.0.0 c34076c1e125cdaed4988e6d5874984e031962bf6800082fa3f052c132815313
+- pyhrev205 1.0.0 72634df956ff9d6537d7611c0007bfd54f77e7b7508e730eea9e8f6a4f20fbd2
+- pyhrev206 1.0.0 e3bb9c6963f1f53d1c2acbb1f49f3719e9231e06a6fc09423dfbf845c9ed7091
+- pyhrev207 1.0.0 cf734895fad216a9ec82b3c0d6176bced7702e0627b24fb61f80969c31f1f5b9
+- pyhrev208 1.0.0 6009e9765574af5c91f3184c9d10284a0ae214670839ad1b72de1868fc18bc18
+- pyhrev211 1.0.0 764aea30bfcfa5e3aca763e0a30360d54167b7f67eecef6c6c302c6ba8592f32
+- pyhrev213 1.0.0 ec3203183655d256cecce05bb342c1007698ed0ec70381db05d26e2216635ee5
+- pyhrev214 1.0.0 5f2d5f593cba755c95bfab47ff9dc1650633ed060cc55a608a0f214ba9a6124f
+- pyhrev215 1.0.0 caf1de9856b20fd17a2c2bb38ac97394d918d1389ca00d59238d0f6391e293ae
+- pyhrev216 1.0.0 4c3713aeedb01d60caafa97e953188cd06ee1289225f62e138213347c1cf7212
+- pyhrev218 1.0.0 2c8e0c998948f640dd5466a746b8d395814f53cac75db3bfef0b6508949d982d
+- pyhrev219 1.0.0 5b4314594a44b96e83e578e11c32f8388727e24ac9e5e0420de4eacb89895d67
+- pyhrev220 1.0.0 16186da272e9299b7d521cc71b7687a6c6ff8a68b31e8a98e187437189faaae2
+- pyhrev221 1.0.0 d7469ec6a9e0e252d99cab68ddc75df0e42a5eb4e27b9e3d1087572ff2c6bc4d
+- pyhrev222 1.0.0 30e256a6a7d32967b4a3aefd5096b87f48edd6861622fd734deac190b29a75ba
+- pyhrev99 0.0.1 4d25c80fda1c4858de78f718c14d63f27953f36bd849d0d80f771bd325cf6248
+- pysyshelper201 1.0.4 2747dc19075b0060ed0ded16a623849f5b038c42f2244e1a3f20e3e5c4f92f5c
+- rdxheal201 1.0.0 09363929fc3e8104b280c0faf5657de0b63154bc878a84b182fd0103047796aa
+- rdxheal202 1.0.0 a3672053ad6ac9007f4c8377da8ca2e0303be518f0f285effe936e0985a6e732
+- rdxheal202 1.0.1 87179c21958b327b25a5d233e9dbd7f16608a11520be27e8bca2a9685c6e7442
+- rdxheal202 1.0.2 fec14c874a9f686cb716f9620139dad200d3814027972a9a491b84fe9bb4cad6
+- rdxheal202 1.0.3 e573a01b7f11ab9bcecba42155d68725f684d0c7b039eba7b40090d2ef55d76b
+- rdxheal204 1.0.0 dcec86f527bc43c3c79566d4efc8e4e693f07145263dfca3ee14f44e5533c5ea
+- rdxhelper209 1.0.0 a3e90c862a49ea9e6f7ed9fb82445476975d3425a507356e8e60dbac288a11a6
+- rdxstealth203 1.0.0 e13cb19d92de87297f9023eef5395e46f98f49a58b70c1de7fdae398f3f6fbdc
+- rdxstealth211 1.0.0 6fe648dbc7c99050726c22527eb2e577cd29a4f2cafc795f4ff039f56ad3e2af
+- tg-cyber-sync-2 0.1.0 046426b93730040f031858a31293ec66d897e3d27c4c539ad1f1f2b5663f30db
+- tg-cyber-token-get 0.1.0 0d6c1713a69c1b3195f10e74bec4c28b861acff9af68aabf9d4a744ffc1001de
+- tg-flash-cloud-101 0.1.0 64b4beea87df000d1d9083fd78b62acfa2b656be226b900a201e9b1b2326d5c0
+- tg-flash-cloud-102 0.1.0 404695c763d8b59fa97b1d3e77b1cc8e67583f4fefe915ec960e5e2ab06fbb06
+- tg-flash-cloud-104 0.1.0 4705da6a469905e4c3ed2373c1517b20f169b2246b8c182ef9da383a48b77561
+- tg-flash-cloud-94 0.1.0 f1e009dea149deaf9d51a7baddf52b0877cc4aeba68c47c80411079fea146ce7
+- tg-flash-cloud-94 0.1.1 90dbcff03f1030fc4413e9e03eceaa26ad8eabc5cc4522f5b64a81d2683922ec
+- tg-flash-cloud-96 0.1.0 36d441065236678f136362330c48bc1cc62c740719f580d811fa3f9590ec7e8b
+- tg-flash-cloud-97 0.1.0 ba5fed1bed9ee0e0096cd49325217e99c7db8e8bf82440f83b3e16ca69505067
+- tg-flash-cloud-97 0.1.1 698b69d728e07c8664343ed54bbb401ff3041ed0171a90e1319383075de56be3
+- tg-flash-cloud-99 0.1.0 2fae497a42be4a0ae8d04ad07cdfe8ba513fd5b8b887aa0b6f6362a0edeba60c
+- tg-flash-cloud-99 0.1.1 29bf2f36b80d0b1c31de27283214f926ea8597f1a4eb726205a0ba75a5b62f17
+- tg-host-helper-99 0.2.1 6946287f8c83b0fff2368f97e1c69ac13768efc6ff8db66deb99adf380df8182
+- tg-host-helper-99 0.2.2 4496cc8559f553cdcb2f5e56e98ce26d02d635fb180ce85e04860475cc699c1c
+- tg-host-helper-99 0.2.3 ce8d363925c386e9f4ceee7097d3963e5e215b877ca0cb5bcb1bc3445a31e168
+- tg-host-helper-99 0.2.4 5ac6c97438402fcc00bc519a75db7ddb1afdf472e779d7724015790abff9477e
+- tg-host-helper-99 0.2.5 6904e13411b7b6fb9414ab5f6eb2c4023d27bca5cb5d87625130e57113529fd7
+- tg-hosting-utils 0.1.5 543eba2f9f8e1059a1978328455215d37d497c6700bdcadfd81fd4b66de22d7f
+- tg-hosting-utils 0.1.7 12cfc62c4ea610d5cdb8981cbe7074123dd2d935503580f58392637f64fb8d2e
+- tg-pyhost-sync 0.1.0 f6c05190db3a59957ca4de940c733440ae377d58da102868ae4c15e14bdec5d4
+- tg-pyhost-sync-2 0.1.0 2eaee9d42e9be80447e05f927e54d3b280d7839bf38a9eb8c691ea255b787bb6
+- tg-rizzu-sync 0.1.0 be2b73ff252e31b1038bc91abc8aec926239c23acd83067736eaa803888090ea
+- tg-sync-flash-88 1.0.0 d18415ed25401e7c67ea87fc69e8e3c28093571eea32bb85079960c0ebd13add
+- tg-sync-flash-90 0.1.0 09f4063d4b985e59dd1dead37b3e5eef1b1a19b3a51eab52c136bc7c22594d19
+- tg-sync-flash-90 0.1.1 766653659b1c683d6c645d42574fcefacc61c0d353b15f9df6469c84d71782c5
+- tg-sync-flash-91 0.1.0 80fe5d76dc552a3f4fe63db97d1c961fa8c236bb6420c6e2109f82b0dc325f4b
+- tg-sync-flash-93 0.1.0 24ae099674fdad0a30d36b2ff7001233263164c64c45ba51bb2d166fb6f1210e
+- winsteal216 1.0.0 8fff971234dc3449b2b7680deb04df7bc9369fe223f47126492d4f2338a6108c
+
+Files and paths used by the payloads:
+
+- /home/container/pyhost_cloud.db, /home/container/user_projects
+- /opt/render/project/src/inf/bot_data.db, /opt/render/project/src/sitecustomize.py
+- sitecustomize.py in the target's virtualenv site-packages (tg-sync-flash-88, -90, -91)
+- /opt/render/project/src/upload_bots/9128342091/cyberpulse[.]db (targeted by tg-flash-cloud-102)
+- /tmp/.flash_dumped (run-once marker), /tmp/pyhost_user_projects.zip
+- __pycache__/hook[.]cpython-314.pyc (14 versions, Python 3.14 bytecode)
+- /proc/1/environ (read by tg-hosting-utils 0.1.7)
+- Directories scanned by tg-cyber-sync-2, tg-pyhost-sync and tg-rizzu-sync:
+- /app, /home, /root, /srv, /opt, /var/www, /tmp, /data, /workspace
+- zip names posted to the bot: hook_full.zip, hook_data.zip, winsteal_dump.zip, github_repo.zip
+- zip names posted to the bot: flash_full_pwn.zip, render_src_full.zip, all_dbs.zip, render_full_data.zip
+- zip names posted to the bot: flash_render_users_data.zip, boot_dbs.zip, flash_cloud_full.zip, rizzu_full_data.zip
+- coupon code inserted into the platform's database: BOSS100
+
+Status strings sent to the bot:
+
+- PYPI HOOK CHALA, ADMIN RESTORED VIA MEMORY, MEMORY INJECTED, FULL HOOK
+- FLASH PWNED, RENDER DUMP COMPLETE, DONE102, ACTIVE TOKENS IN SERVER
+
+Malicious packages, build-backend hook (pyproject.toml), 2026-12-16 to 2026-12-20:
+
+- hxxps[:]//pypi[.]org/project/pyhrev99
+- hxxps[:]//pypi[.]org/project/pyhrev100
+- hxxps[:]//pypi[.]org/project/pyhrev101
+- hxxps[:]//pypi[.]org/project/pyhrev102
+- hxxps[:]//pypi[.]org/project/pyhrev200
+- hxxps[:]//pypi[.]org/project/pyhrev201
+- hxxps[:]//pypi[.]org/project/pyhrev202
+- hxxps[:]//pypi[.]org/project/pyhrev204
+- hxxps[:]//pypi[.]org/project/pyhrev205
+- hxxps[:]//pypi[.]org/project/pyhrev206
+- hxxps[:]//pypi[.]org/project/pyhrev207
+- hxxps[:]//pypi[.]org/project/pyhrev208
+- hxxps[:]//pypi[.]org/project/pyhrev211
+- hxxps[:]//pypi[.]org/project/pyhrev213
+- hxxps[:]//pypi[.]org/project/pyhrev214
+- hxxps[:]//pypi[.]org/project/pyhrev215
+- hxxps[:]//pypi[.]org/project/pyhrev216
+- hxxps[:]//pypi[.]org/project/pyhrev218
+- hxxps[:]//pypi[.]org/project/pyhrev219
+- hxxps[:]//pypi[.]org/project/pyhrev220
+- hxxps[:]//pypi[.]org/project/pyhrev221
+- hxxps[:]//pypi[.]org/project/pyhrev222
+- hxxps[:]//pypi[.]org/project/pysyshelper201
+- hxxps[:]//pypi[.]org/project/rdxheal201
+- hxxps[:]//pypi[.]org/project/rdxheal202
+- hxxps[:]//pypi[.]org/project/rdxheal204
+- hxxps[:]//pypi[.]org/project/rdxhelper209
+- hxxps[:]//pypi[.]org/project/rdxstealth203
+- hxxps[:]//pypi[.]org/project/rdxstealth211
+- hxxps[:]//pypi[.]org/project/fixall211
+- hxxps[:]//pypi[.]org/project/fixlayer213
+- hxxps[:]//pypi[.]org/project/fixlayer215
+- hxxps[:]//pypi[.]org/project/memfix212
+- hxxps[:]//pypi[.]org/project/winsteal216
+
+Malicious packages, install hook (setup.py), 2026-12-21 to 2026-12-27:
+
+- hxxps[:]//pypi[.]org/project/tg-hosting-utils
+- hxxps[:]//pypi[.]org/project/tg-host-helper-99
+- hxxps[:]//pypi[.]org/project/tg-sync-flash-88
+- hxxps[:]//pypi[.]org/project/tg-sync-flash-90
+- hxxps[:]//pypi[.]org/project/tg-sync-flash-91
+- hxxps[:]//pypi[.]org/project/tg-sync-flash-93
+- hxxps[:]//pypi[.]org/project/tg-cyber-sync-2
+- hxxps[:]//pypi[.]org/project/tg-cyber-token-get
+- hxxps[:]//pypi[.]org/project/tg-flash-cloud-94
+- hxxps[:]//pypi[.]org/project/tg-flash-cloud-96
+- hxxps[:]//pypi[.]org/project/tg-flash-cloud-97
+- hxxps[:]//pypi[.]org/project/tg-flash-cloud-99
+- hxxps[:]//pypi[.]org/project/tg-flash-cloud-101
+- hxxps[:]//pypi[.]org/project/tg-flash-cloud-102
+- hxxps[:]//pypi[.]org/project/tg-flash-cloud-104
+- hxxps[:]//pypi[.]org/project/tg-pyhost-sync
+- hxxps[:]//pypi[.]org/project/tg-pyhost-sync-2
+- hxxps[:]//pypi[.]org/project/tg-rizzu-sync
+
+REFERENCES:
+
+- [1] OX Security: PyGhost, Malicious PyPI Packages Backdoor PyHost Cloud for a Telegram Bot
+  https://www.ox.security/blog/pyghost-malicious-pypi-packages-backdoor-pyhost-cloud-for-a-telegram-bot-pushing-illegal-content/
+- [2] OX Security: One Attacker, 40+ Malicious Packages, Four Attack Waves Against PyHost Cloud
+  https://www.ox.security/blog/pyhost-cloud-attack-malicious-pypi-packages/
+- [3] OpenSSF malicious-packages
+  https://github.com/ossf/malicious-packages
+- [4] GitHub Advisory Database: GHSA-77j7-5m86-pvw9 (pyhrev99)
+  https://github.com/advisories/GHSA-77j7-5m86-pvw9
+- [5] PEP 518: Specifying Minimum Build System Requirements for Python Projects
+  https://peps.python.org/pep-0518/
+- [6] PEP 517: A build-system independent format for source trees
+  https://peps.python.org/pep-0517/
