@@ -8,24 +8,24 @@ NOTES:
 
 - The packages ran their code when pip built or installed them.
 - 34 packages used a pyproject.toml build-backend hook; 18 used a setup.py install hook.
-- They planted admins and steal databases and bot tokens; some versions patched live processes via ptrace.
+- They planted admins and stole databases and bot tokens; some versions patched live processes via ptrace.
 - At least 52 packages and 72 versions, uploaded 2026-12-16 to 2026-12-27 (the latest upload at the time of writing).
 - OX Security named this campaign "PyGhost" and reported the early waves (pyhrev*, rdx*, fix*) from 2026-12-17 [1].
 - A later OX Security post covers more packages through 2026-12-24 [2]; this report covers all 52 packages.
 - OpenSSF and the GitHub Advisory Database also list the early pyhrev packages, for example pyhrev99 [3][4].
 - 51 of the 52 packages contain the same hard-coded Telegram bot token and chat ID.
 - The exception, a later package (tg-rizzu-sync), uses a different token for the same bot ID and chat.
-- Each package reports to that bot through the Telegram Bot API (sendMessage); 11 also upload files (sendDocument).
+- Each package reports to that bot through the Telegram Bot API (sendMessage); 11 also uploaded files (sendDocument).
 - The code targets a Telegram-bot hosting platform, not an ordinary developer machine.
 - It looks for the platform's databases, hosted bot projects and host.py, then edits or steals them.
 - If the database is missing, pyhrev101 reports "pyhost_cloud.db nahi mili" ("not found").
 - Status messages are in romanized Hindi ("HOOK CHALA", "Tera user ... ho gaya", "abhi upload karo" = "upload now").
-- A spot check of these PyPI packages indicate they are no longer online.
+- A spot check of these PyPI packages indicates they are no longer online.
 
 DETAILS:
 
 - The trick: the code ran when pip built the package.
-  -- 44 versions in 34 packages shipoed the same pyproject.toml (no dependencies, build-backend = "hook").
+  -- 44 versions in 34 packages shipped the same pyproject.toml (no dependencies, build-backend = "hook").
   -- That file set backend-path = ["."], so pip loads hook.py from inside the package.
   -- PEP 518 [5] defined pyproject.toml; PEP 517 [6] lets build-backend/backend-path load a backend from the package.
   -- The 34 packages are pyhrev*, rdx*, fix*, memfix212, pysyshelper201 and winsteal216.
@@ -34,7 +34,7 @@ DETAILS:
 - Dec 16, origin: pyhrev99 planted the first admin.
   -- It opened the platform's SQLite databases and added Telegram ID 8359688241 to the admins.
   -- It promoted the newest user to admin and turned off project approval.
-  -- It also created an admin user, flash_admin, and reports the credentials to the bot ("INJECTED in {db}").
+  -- It also created an admin user, flash_admin, and reported the credentials to the bot ("INJECTED in {db}").
 - The pyhrev* family then escalated release by release, from premium access to full recon.
   -- The next release sent a copy of pyhost_cloud.db and set a Telegram account to plan='premium' with 9999 credits.
   -- Several subsequent releases edited the ADMIN_ID / OWNER_ID checks in hosted bots, then kill PID 1 to restart.
@@ -60,16 +60,16 @@ DETAILS:
 - Dec 23: a 5-package family (tg-host-helper-99, tg-sync-flash-88/90/91/93) pivots to Render[.]com.
   -- 9 of the 10 new versions checked RENDER, RENDER_SERVICE_NAME, RENDER_EXTERNAL_URL or /opt/render/project/src.
   -- One early version in the family did not check for Render at all.
-  -- One version ran its dump only when it detects that it is actually on a Render host.
+  -- One version ran its dump only when it detected that it was actually on a Render host.
   -- Two versions targeted the platform's bot_data.db under /opt/render/project/src/inf.
   -- Three versions added persistence by dropping a sitecustomize.py into the virtualenv's site-packages.
   -- tg-sync-flash-88 also wrote that file to /opt/render/project/src/, so the dump survives a restart.
   -- tg-sync-flash-88 also used a run-once guard (/tmp/.flash_dumped).
 - Dec 24 to 27: a 10-package wave (tg-cyber-*, tg-flash-cloud-*, tg-pyhost-sync*, tg-rizzu-sync) widens the scan.
-  -- Most still used the same bot and check RENDER_SERVICE_NAME and /opt/render/project/src.
+  -- Most still used the same bot and checked RENDER_SERVICE_NAME and /opt/render/project/src.
   -- However, three versions (tg-cyber-sync-2, tg-pyhost-sync, tg-pyhost-sync-2) skipped the Render check entirely.
   -- Instead, those three scanned common server directories for databases, config files and tokens.
-  -- tg-cyber-token-get only scaned for strings shaped like Telegram bot tokens, with no database dump and no zip.
+  -- tg-cyber-token-get only scanned for strings shaped like Telegram bot tokens, with no database dump and no zip.
   -- tg-flash-cloud-102 targeted one hard-coded path and dumps one database table plus one script, not the whole project.
   -- tg-flash-cloud-96 tried a public file-sharing upload (store1.gofile[.]io) first and falls back to Telegram.
   -- The campaign's last package, tg-rizzu-sync (Dec 27), used a second bot token for the same bot and chat.
