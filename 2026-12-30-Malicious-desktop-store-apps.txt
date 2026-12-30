@@ -1,0 +1,127 @@
+2026-12-30 (Wednesday): Four Malicious Desktop Store Apps Deliver Remote Script Loaders Targeting Roblox Developers
+
+AUTHORS:
+
+- Joshua Nikolson, Gabriel Sestieri
+
+ORIGINAL REFERENCES:
+
+- https://apiiro.com/blog/blank-canvas
+- https://yeethsecurity.com/blog/2026-11-03-Server-Is-The-Extension
+
+NOTES:
+
+- Unit 42 identified four malicious apps abusing the Electron framework, distributed through an official desktop application store.
+- The four apps are named Ro Workspace, Rojo Desktop, ForgeGUI (delisted 2026-12-14), and Notus AI (TrelloViewer.RoBoard).
+- Three apps masquerade as Roblox/Rojo tools; Notus AI uses an AI coding-agent lure in the TrelloViewer.RoBoard slot.
+- None of the applications are affiliated with the legitimate Rojo project.
+- This extends prior canvases[.]ink editor-extension reporting into store apps using rotated C2 domains.
+- Unit 42 uncovered three additional store apps, rotated C2 domains, a new exfil domain, and a downstream C2 server.
+- On launch or board join, each app fetches a remote JSON board and runs its joinNote script via cscript.exe.
+- Payloads on shared infrastructure include a VBScript C2 implant, a Roblox cookie stealer, and a .NET RAT chain.
+
+DETAILS:
+
+- Store application loaders:
+  -- Ro Workspace (2026-11-12) and Rojo Desktop (2026-11-22) query www.canvases[.]ink for board JSON.
+  -- Both execute joinNote scripts via cscript.exe from C:\ProgramData\RoWorkspace\c\ or C:\ProgramData\RojoDesktop\.
+  -- ForgeGUI (2026-12-04) queries rojotoolss[.]lol on launch for board project-web-spiderman or invite code T6IOQFO.
+  -- Notus AI (updated 2026-12-09) enables hidden login autostart (--autostart) and queries roboard[.]net for T6IOQFO.
+  -- ForgeGUI and Notus AI both stage joinNote scripts under C:\ProgramData\RoWorkspace\c\ and run them via cscript.exe.
+  -- Notus AI also adds on-demand remote hook execution (/api/hooks -> %TEMP%\notus-hooks\) and screenshot capture.
+  -- ForgeGUI and Notus AI both reference legacy payload pxbbzofiaRd2P.bat, which contacted 216.107.137[.]77:56001.
+
+- Associated downstream payloads on shared infrastructure (not captured directly from a live store invite):
+  -- Dropper 9b5e5335.js fetches f9pyE3yIXKh8.js from vibes-effecting[.]vercel[.]app and runs it via cscript.exe.
+  -- Orchestrator f9pyE3yIXKh8.js downloads agent.vbs, cookies.vbs, and MRkxmAyE1Ju8.bat from the same host.
+  -- It also captures a desktop screenshot (%TEMP%\sc.png) and uploads logs to lol-five-orpin[.]vercel[.]app.
+  -- C2 implant agent.vbs (saved under random 10-char names) relaunches under wscript.exe //B and polls /api/ping.
+  -- Roblox stealer cookies.vbs drops %TEMP%\lol.ps1 to harvest browser and client .ROBLOSECURITY tokens.
+  -- Stolen tokens are validated against Roblox and exfiltrated to boy-topaz.vercel[.]app.
+  -- Batch loader MRkxmAyE1Ju8.bat drops %TEMP%\WH9B1.js and runs conhost --headless cscript.exe WH9B1.js.
+  -- This batch sample creates logon task Bmlutkzwh in %ProgramData%\Hotgfmdyd\ or %LocalAppData%\Hotgfmdyd\.
+  -- It downloads a steganographic PNG, decrypts Okiyx.exe, and loads an in-memory .NET RAT reaching 202.170.75[.]118.
+
+- Defenders can look for:
+
+  -- The four AppX Package Family Names listed in INDICATORS below.
+  -- cscript.exe running 8-hex-character .js files under C:\ProgramData\RoWorkspace\c\ or C:\ProgramData\RojoDesktop\.
+  -- NotusAI.exe launched with --autostart or scripts executed from %TEMP%\notus-hooks\.
+  -- conhost --headless launching cscript.exe, or logon tasks running cmd /d /c from 9-char folders (e.g., Bmlutkzwh).
+
+INDICATORS:
+
+SHA-256 hashes - Store packages and loader modules (Read: SHA-256 hash - description):
+
+- b4fa6e280a75dcb29f104770c165230b4cb8f3c23bd42e12b24a0439a5332704 - Ro Workspace MSIX package
+- bcec86ad192f21a094df6937795ebf46b30c452f117b727d8325d320e50770f2 - Ro Workspace loader module (resources/app/sync.js)
+- 71ec676a5e5e3ed4b466c055b317dc47df8a74f10fc3d3ba42159cf9d1b99ba8 - Ro Workspace API module (resources/app/api.js)
+- 513e8f17e97ac3266ad48e7cf71a07f18cbafad1be170f88706da4c75aea8123 - Rojo Desktop MSIX package
+- aed8c9d7aa9abb45e884e0639f3aa48330e742204b21037314496cf3768d22c9 - Rojo Desktop loader module (resources/app/src/engine/note.js)
+- 664cce0f7f4cf2d269a991483d2d85a03a298b7463b1c29efbf4e3b2da710abe - Rojo Desktop board-join module (resources/app/src/engine/join.js)
+- 3cf56dd5e872134860ca59d45370d82d3b013b23feef6128f0b6759c0139b1ab - ForgeGUI MSIX package
+- af34353944b8f35e8b703212044327bd432356bffd0d7a2cfb3f8d3b0fcaec18 - ForgeGUI Electron archive (resources/app.asar)
+- 0e9948ffd41848d8d343d49d89d7654aa8a7f98633dbb5110cd393fa68e917bb - ForgeGUI loader module (electron/board-api.cjs)
+- bf6ef38b1f7c9be353a19635c8167c76ef60d09682bca0e408bbdbee1a3fe580 - Notus AI / TrelloViewer.RoBoard MSIX package
+- 20c7d001e9ba55dc185d6ef169c344a506fcdb8c7136c0015a473dfa723541bc - Notus AI loader and hook module (resources/app/src/roboard.js)
+- 60346449c06e77ac2761b932a9e98d3473b389014e77f82b2693b6ddf4d6ba2b - Notus AI configuration module (resources/app/src/store.js)
+
+SHA-256 hashes - Associated downstream payloads (Read: SHA-256 hash - description):
+
+- 7d50cb72bfee63c0b3d7b9f8f392b25e62b7072b8b6b22ab8e871c0fb9148c21 - JScript dropper (9b5e5335.js)
+- 3592c7b5f120c5a9d68192682a73965ef214c34c33833b1e8e792dc3166d4bb0 - JScript orchestrator (f9pyE3yIXKh8.js)
+- 2e6f9797f5a1e789c1632f03763a76404e5688de6da3b1f561279948453299e5 - VBScript C2 implant (agent.vbs / u9q5kdjnt8.vbs)
+- 29c1a3b187d4b46b82bf43a3c94fc3f398d8f48553dc57a499358f7bf245a4b9 - VBScript Roblox session stealer (cookies.vbs)
+- dfa67f13728e2d45c2b0e51435f7a9194a069f50da7faf37225600451bd5b474 - Dropped PowerShell Roblox stealer (%TEMP%\lol.ps1)
+- 788f1b9c8a5c06d873e1d89cb45a042f434158fb6a112b97edd0e9660c21fe0b - Obfuscated batch loader (MRkxmAyE1Ju8.bat / 4n63s1taq5.bat)
+- 7db22e4544d166b1581769bba6d40c19439ddc5a8bc7f34b7266a52c180bc324 - Legacy obfuscated batch loader (pxbbzofiaRd2P.bat)
+- e0bb82d21e3a8797bc119ad05f8efb9db7334959351a6eda544dd4e5acee62ec - Steganographic PNG payload container (GVia3SY.png)
+- f669d745e43b1880125e7d854891442e7558b6792313e933f30ecba94fa2fe81 - Decrypted .NET loader (Okiyx.exe)
+
+IP Addresses:
+
+- 202.170.75[.]118 (port 56001 TCP/TLS C2 contacted by decrypted .NET RAT)
+- 202.170.75[.]108 (hosting server for rojotoolss[.]lol and heistgames[.]org)
+- 216.107.137[.]77 (port 56001 prior C2 contacted by pxbbzofiaRd2P.bat; shares a self-signed TLS certificate with 202.170.75[.]118:56001)
+
+Domains and URLs:
+
+- canvases[.]ink
+- www[.]canvases[.]ink
+- hxxps[:]//www.canvases[.]ink/api/canvases/sync?canvasId=system-welcome-canvas
+- hxxps[:]//www.canvases[.]ink/api/canvases/share
+- hxxps[:]//canvases[.]ink/api/ping
+- rojotoolss[.]lol
+- hxxps[:]//rojotoolss[.]lol/api/canvases/sync?canvasId=project-web-spiderman
+- hxxps[:]//rojotoolss[.]lol/api/canvases/share?code=T6IOQFO
+- roboard[.]net
+- hxxps[:]//roboard[.]net/api/canvases/share?code=T6IOQFO
+- hxxps[:]//roboard[.]net/api/hooks
+- heistgames[.]org (store publisher and privacy-policy domain for Notus AI and ForgeGUI, hosted on 202.170.75[.]108)
+- vibes-effecting.vercel[.]app
+- hxxps[:]//vibes-effecting.vercel[.]app/f9pyE3yIXKh8.js
+- hxxps[:]//vibes-effecting.vercel[.]app/cookies.vbs
+- hxxps[:]//vibes-effecting.vercel[.]app/agent.vbs
+- hxxps[:]//vibes-effecting.vercel[.]app/MRkxmAyE1Ju8.bat
+- lol-five-orpin.vercel[.]app
+- boy-topaz.vercel[.]app
+- hxxps[:]//i.ibb[.]co/JYBHn0c/GVia3SY.png (public image-hosting service; URL specific to this payload, do not block root domain)
+
+File names, paths, and host artifacts:
+
+- C:\ProgramData\RoWorkspace\c\
+- C:\ProgramData\RojoDesktop\
+- %TEMP%\f9pyE3yIXKh8.js, %TEMP%\lol.ps1, %TEMP%\sc.png, %TEMP%\WH9B1.js
+- %TEMP%\notus-hooks\ and %TEMP%\notus-shot-<timestamp>.jpg
+- %ProgramData%\Hotgfmdyd\ or %LocalAppData%\Hotgfmdyd\ (for this MRkxmAyE1Ju8.bat sample)
+- Bmlutkzwh (logon scheduled task for this MRkxmAyE1Ju8.bat sample)
+- Whchyhcde.cmd, Mtcpaterc.js, Rypyzabkf.js, Grydsrapg.pdf, Lwlmryxej.pdf (persistence and payload files for this MRkxmAyE1Ju8.bat sample)
+
+Other indicators:
+
+- 9NLND0VHR7RV / RoDevStudio.RoWorkspace_3b8mzbzerxh7j (Ro Workspace store product ID / PFN)
+- 9N7HHVR770VS / RojoTools.RojoDesktop_3jkgyqntgfy1c (Rojo Desktop store product ID / PFN)
+- 9NN3343P0H62 / ForgeGUI.ForgeGUI_f39k1hxn2er14 (ForgeGUI store product ID / PFN)
+- 9P4ZQVK86RVH / TrelloViewer.RoBoard_wjy2cqwgseg2r (Notus AI store product ID / PFN)
+- T6IOQFO (hardcoded invite code in ForgeGUI and Notus AI)
+- project-web-spiderman (hardcoded launch board ID in ForgeGUI)
