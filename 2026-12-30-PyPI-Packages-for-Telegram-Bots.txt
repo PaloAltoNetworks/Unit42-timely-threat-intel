@@ -4,6 +4,11 @@ AUTHORS:
 
 - Moe Ghasemisharif, Adrian Li, Zhanhao Chen
 
+REFERENCES:
+
+- https://www.linkedin.com/posts/50-malicious-pypi-packages-in-12-days-pyhrev-ugcPost-7544185316719468544-gUvF/
+- https://x.com/Unit42_Intel/status/2138419632692232392
+
 NOTES:
 
 - The packages ran their code when pip built or installed them.
