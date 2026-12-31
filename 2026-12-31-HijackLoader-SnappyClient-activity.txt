@@ -1,0 +1,87 @@
+2026-12-31 (Thursday): Trojanized Fake Software Portals (k-litepackage[.]com) & Signed Electron Dropper Deliver Dual-Track HijackLoader / SnappyClient
+
+AUTHORS:
+
+-  Akash Labade, Tomer Sharabi, Andrea Dsilva
+
+NOTES:
+
+- Unit 42 observed a campaign using fake software download portals to deliver Windows malware.
+- The portals impersonate media-codec, audio and streaming utilities.
+- Downloaded ZIP archives contain a digitally signed installer that drops a trojanized Electron app.
+- The Electron app persists through an HKCU Run key and retrieves additional files from furni-works[.]cc.
+- Track 1 sideloads an unsigned Qt5Network.dll and leads to C2 traffic over TCP ports 3333 and 3334.
+- Track 1 C2 server (31.7.63[.]250) has previously been associated with SnappyClient in public threat reporting.
+- Track 2 runs ConfigApp.ClientQC.exe, an unsigned WebView2 client that contacts furni-works[.]cc.
+
+DETAILS:
+
+- Infection chain observed on 2026-12-18:
+  -- The victim downloaded k_lite_codec_4.05.12.zip from k-litepackage[.]com.
+  -- The victim ran the signed Inno Setup installer versio_standart_4.12.04.exe.
+  -- The installer placed an Electron app under %LOCALAPPDATA%\HyperUtilliteProPluser\.
+  -- The Electron app created an HKCU Run key and retrieved additional files over HTTPS.
+  -- Track 1: Sys-Switch.exe, a renamed legitimate signed file, sideloaded Qt5Network.dll.
+  -- Track 1: The sideloading files were copied to C:\ProgramData\system_dbg\.
+  -- Track 1: BITS was abused to create NetworkNode.lnk in the Startup folder.
+  -- Track 1: BScanner.exe, a renamed legitimate signed file, was injected and contacted hostanalytics[.]cc.
+  -- Track 1: BScanner.exe launched Chromium-based browsers. An attempted Heaven's Gate injection was blocked.
+  -- Track 2: ConfigApp.ClientQC.exe created files under %LOCALAPPDATA%\configapp\ and contacted furni-works[.]cc.
+
+- Related activity:
+  -- k-litepackage[.]com and klite-codec[.]com hosted the same fake page and redirected to one another.
+  -- A second installer, bitfocus_companion_3.05.12.exe, uses the same install folder and furni-works[.]cc.
+
+- Defenders can look for:
+  -- Electron apps running from %LOCALAPPDATA%\HyperUtilliteProPluser\.
+  -- Electron apps using cmd.exe to run EXE files from %TEMP%\<13-digit-epoch>\.
+  -- Unsigned Qt5Network.dll loaded from %TEMP%\<13-digit-epoch>\ or C:\ProgramData\system_dbg\.
+  -- BITS creating BIT*.tmp in the Startup folder, then renaming it to NetworkNode.lnk.
+  -- BScanner.exe making outbound connections over TCP ports 3333 or 3334.
+
+INDICATORS:
+
+SHA256 hashes of files from the observed infection:
+
+- 134c5c2a557ca9a59377b9a64fe2e74a41d9a60ae6168c75a92c64a2e5b5d6e9 (versio_standart_4.12.04.exe, installer)
+- 77c2a8944b45d1af5bfdec5862934819293eba24918ae1c5f895b9d875b8fa34 (Qt5Network.dll, sideloaded loader)
+- e10dab4cf90f22525a0f5152a31df65b037609ea00f76b826dd9a44e0b9a6f7a (ConfigApp.ClientQC.exe, WebView2 client)
+
+SHA256 hashes of related files:
+
+- aa48bbdf71e194322d220bc6631964c2278a9c345785d9687a2ae59bdbe31642 (ZIP containing the above installer)
+- 5f45d0e2378a7490187ae49d193a384347753e1361a620bae1050dd6e4d42e8c (bitfocus_companion_3.05.12.exe)
+
+File names seen for the ZIP archive:
+
+- k_lite_codec_4.05.12.zip
+- equalizer_apo_4.05.12.zip
+- aitum_4.05.12.zip
+- voicemeeter_4.05.12.zip
+
+Domains, URLs and IP address:
+
+- k-litepackage[.]com (fake software download portal)
+- klite-codec[.]com (fake software download portal)
+- hxxps[:]//k-litepackage[.]com/k_lite_codec_4.05.12.zip (URL hosting the ZIP archive)
+- furni-works[.]cc (hosts additional files; C2 for ConfigApp.ClientQC.exe)
+- hxxps[:]//furni-works[.]cc/qc/index.php?action=knock (C2 URL for ConfigApp.ClientQC.exe)
+- hostanalytics[.]cc (Track 1 C2 domain)
+- 31.7.63[.]250 (Track 1 C2 server, TCP ports 3333 and 3334; associated with SnappyClient)
+
+File paths and registry key:
+
+- HKCU\...\CurrentVersion\Run\electron[.]app.*
+- %LOCALAPPDATA%\HyperUtilliteProPluser\resources\app[.]asar
+- %TEMP%\<13-digit-epoch>\Sys-Switch.exe
+- %TEMP%\<13-digit-epoch>\Qt5Network.dll
+- %TEMP%\<13-digit-epoch>\ConfigApp.ClientQC.exe
+- C:\ProgramData\system_dbg\Sys-Switch.exe
+- C:\ProgramData\system_dbg\Qt5Network.dll
+- C:\ProgramData\system_dbg\runtimestore.dat
+- C:\ProgramData\system_dbg\viewport.log
+- C:\Users\[username]\BScanner.exe
+- %APPDATA%\...\Start Menu\Programs\Startup\NetworkNode.lnk
+- %LOCALAPPDATA%\configapp\webview2-runtime-state.json
+- %LOCALAPPDATA%\configapp\event-queue\
+- %LOCALAPPDATA%\clientapp\
