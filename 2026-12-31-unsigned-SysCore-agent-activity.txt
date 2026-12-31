@@ -1,0 +1,69 @@
+2026-12-31 (Thursday): Fake PDF Converter Site Uses HTA Files to Install Unsigned SysCore Agent
+
+AUTHORS:
+
+- Akash Labade, Tomer Sharabi, Andrea Dsilva
+
+NOTES:
+
+- Unit 42 observed a campaign using a fake online PDF converter to deliver malicious HTA files.
+- The HTA file retrieves an installer, saves it as Base64 text and uses a JScript file to decode it.
+- The installer deploys an unsigned agent named syscore-agent.exe under C:\ProgramData\SysCore\.
+- Two scheduled tasks running as SYSTEM keep the agent active and check its installation.
+- The agent contacts fidtecnologia[.]online over TCP port 443 and attempts connections over TCP port 9500.
+
+DETAILS:
+
+- Infection chain observed on 2026-12-18:
+  -- The victim downloaded an HTA file from forjaconversorpdf[.]online and opened it with mshta.exe.
+  -- mshta.exe saved the installer as Base64 text, with a JScript decoder, in the user's Temp folder.
+  -- cscript.exe ran the decoder to create IS-Setup-2.0.21-5197.exe.
+  -- mshta.exe ran the installer with an -enrollmentkey parameter, followed by a UAC prompt.
+  -- The elevated installer created syscore-agent.exe and contacted fidtecnologia[.]online.
+  -- The installer created the tasks System Core Maintenance and System Core Maintenance Recovery.
+  -- The first task runs the agent at boot and every 15 minutes.
+  -- The recovery task runs the installer with -verify-agent at boot and daily.
+
+- Related activity:
+  -- Related HTA files retrieve installers from /hta_smuggling/hta_fetch.php on attacker-controlled hosts.
+  -- An earlier HTA file used teal-fly-878533.hostingersite[.]com to retrieve SC-Maintenance-2.0.5.
+
+- Defenders can look for:
+  -- mshta.exe launching cscript.exe to run a file ending in .exej.js.
+  -- Files ending in .exe.b64 and .exej.js created in %LOCALAPPDATA%\Temp\.
+  -- IS-Setup-*.exe running with -enrollmentkey or -verify-agent.
+  -- Scheduled tasks named System Core Maintenance or System Core Maintenance Recovery.
+  -- Files created under C:\ProgramData\SysCore\.
+
+INDICATORS:
+
+SHA256 hashes of files from the observed infection:
+
+- 4647823cbdfad98b2b16686edd6817c304bbe4c6f01c86f44a05e011858df90e (syscore-agent.exe)
+- 23fde6579d3c28acf9a851f3fc479e9a88fda717ecffc3fcc154d950ab300e1e (IS-Setup-2.0.21-5197.exe)
+- 6c51ad931bac212ab5764eb10ecdaa1d752537ee035c0d0beb834d9d89f4e72c (JScript Base64 decoder)
+
+SHA256 hashes of related HTA files:
+
+- 16c0f1a45e8aab9b602356fa6ac89d26544c1f99cd8d5cebd97df2d86be971d2
+- a7ae7688be7a00abec6c8ef7ca800331d87b5d79834414f2c9389cb2f04691ae
+- cf70d6164118e366ce5187487673ad12af94cb647db346d9d8ce5ac0b5ca8425 (earlier HTA file)
+
+Domains and IP address:
+
+- forjaconversorpdf[.]online (fake PDF converter; hosts HTA files and installers)
+- teal-fly-878533.hostingersite[.]com (earlier installer host; block this subdomain only)
+- fidtecnologia[.]online (C2 domain for the installer and agent)
+- 168.144.127[.]212 (C2 server, TCP ports 443 and 9500)
+
+File paths and scheduled tasks:
+
+- %LOCALAPPDATA%\Temp\IS-Setup-*.exe
+- %LOCALAPPDATA%\Temp\IS-Setup-*.exe.b64
+- %LOCALAPPDATA%\Temp\IS-Setup-*.exej.js
+- C:\ProgramData\SysCore\bin\syscore-agent.exe
+- C:\ProgramData\SysCore\config\agent.json
+- C:\ProgramData\SysCore\config\hmac_key.dpapi
+- C:\ProgramData\SysCore\config\signer[.]pubkey
+- Scheduled task: System Core Maintenance
+- Scheduled task: System Core Maintenance Recovery
