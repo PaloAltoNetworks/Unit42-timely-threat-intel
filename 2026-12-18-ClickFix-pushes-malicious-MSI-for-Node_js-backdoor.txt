@@ -16,7 +16,7 @@ NOTES:
 - Compromised websites likely injecting scripts from keywordstatic[.]com prompt a Windows Run paste.
 - The command uses Unicode modifier letters in /package (U+1D9C, U+1D43) with -Q to evade string rules.
 - The MSI impersonates an installer for a popular video conferencing program (64-bit) and stages a bundled Node.js runtime under %LOCALAPPDATA%.
-- Unlike initial Oct 2026 Azure30 builds, Dec 2026 build is evolved.
+- Unlike initial Oct 2026 Azure30 builds, the Dec 2026 build is evolved.
 - Initial Oct 2026 builds were first reported by ThreatHunter.ai and Blackpoint Cyber.
 - Evolved Dec 2026 build unpacks .pak bundles via tar.exe into node_modules and src.
 - Persistence uses reg.exe add on HKCU\...\Run launching HostRuntime89.vbs about two minutes after launch.
