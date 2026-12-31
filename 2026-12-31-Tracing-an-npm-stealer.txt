@@ -1,0 +1,65 @@
+2026-12-31 (Thursday): Which Node.js Child Made the Connection? Tracing an npm Stealer
+
+AUTHORS:
+
+- Ran Kamay, Tomer Sharabi
+
+ORIGINAL REFERENCES:
+
+- https://protet.io/disclosures/exchangedevlab-check-1.2.8
+- https://protet.io/disclosures/npm-assessment-kit-stealer-vitest-core
+
+NOTES:
+
+- Protet documented how running the ExchangeDevLab npm checker triggered an information stealer.
+- In the Dec. 13, 2026 Linux sandbox run, five Node.js children executed inline code within 59 ms.
+- Building on that research, Unit 42 tested whether the timing could distinguish the stealer from benign jobs.
+- In 17 of 20 benign Windows tests, five threads launched five Node.js children within 59 ms.
+- Looking back from the child's connection, we found no child starts within 250 ms and all five within 500 ms.
+- To identify which child connected, match its process instance ID to the outbound event and check its command line.
+
+DETAILS:
+
+- Running checker version 1.2.8 with --help triggered the activity in the sandbox.
+- The parent connected to one server. The fifth child connected to another server 547 ms later.
+- Protet reported that the second server's address appeared in the children's command lines.
+- The five children started 461, 457, 452, 447 and 402 ms before the second connection.
+- We kept the timestamps fixed and assigned the connection to each child in turn in an offline replay.
+- Choosing the last child to start pointed to child 5 even when we assigned the connection to one of its siblings.
+- On one Windows host, we ran 40 benign jobs. Each used one Node.js parent and five children running inline arithmetic.
+- When one thread launched all five children, none of 20 runs matched the 59 ms window.
+- When five threads each launched one child, 17 of 20 runs matched it.
+- In the fastest five-thread arithmetic test, about 27.2 ms elapsed between the first and fifth child starts.
+- We measured Windows process creation times using GetProcessTimes.
+- The published Linux trace recorded program execution. See execve(2) for the distinction.
+- These measurements cover different events. Our tests cannot establish a universal detection threshold.
+- The tests ran offline and cannot estimate false positive rates in production.
+- Check the build log for the exact checker version and command or function call that ran.
+- On the same host and in the same build job, link each child to its parent using process instance IDs.
+- Match the outbound event to that child's instance ID. The operating system can reuse a numeric process ID.
+- Compare the destination IP address with complete addresses in that child's arguments. Check sibling arguments separately.
+- If the command line is incomplete or a proxy obscures the destination, leave the address match unresolved.
+- Legitimate applications can also connect to an address supplied in their arguments.
+- Confirm that the affected checker ran in the same build before attributing the activity to this campaign.
+- A connection alone does not establish data theft.
+
+INDICATORS:
+
+Checker versions and their loader dependencies:
+
+- @exchangedevlab/check 1.2.6 and 1.2.7 require @vitest-core/vitest 0.0.4
+- @exchangedevlab/check 1.2.8 requires @vitest-core/vitest 0.0.5
+
+Execution evidence to correlate with the affected versions:
+
+- edl-check (command-line tool) or check() (exported function)
+- A Node.js parent connects to one server and starts multiple inline Node.js children.
+- One child connects to a different IP address that also appears in its own command line.
+
+OTHER REFERENCES:
+
+- https://github.com/advisories/GHSA-3grx-rcfh-hq85
+- https://osv.dev/vulnerability/MAL-2026-21897
+- https://osv.dev/vulnerability/MAL-2026-21903
+- https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes
+- https://man7.org/linux/man-pages/man2/execve.2.html
