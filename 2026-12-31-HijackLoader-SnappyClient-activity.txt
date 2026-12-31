@@ -4,6 +4,11 @@ AUTHORS:
 
 -  Akash Labade, Tomer Sharabi, Andrea Dsilva
 
+REFERENCES: 
+
+- https://www.linkedin.com/feed/update/urn:li:ugcPost:7544533609844490241
+- https://twitter.com/Unit42_Intel/status/2138767926178017346
+
 NOTES:
 
 - Unit 42 observed a campaign using fake software download portals to deliver Windows malware.
