@@ -4,6 +4,10 @@ AUTHORS:
 
 - Jingwen Shi, Mark Lim, Gaurav C G, Tyler Halfpop, Ashutosh Chitwadgi
 
+REFERENCES 
+- https://www.linkedin.com/feed/update/urn:li:ugcPost:7544864536986636289/
+- https://x.com/Unit42_Intel/status/2139098853143871670
+
 NOTES:
 
 - We identified Chis, a Go-based C2 framework with LLM-assisted analysis
