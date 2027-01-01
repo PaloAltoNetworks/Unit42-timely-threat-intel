@@ -1,0 +1,111 @@
+2027-01-01 (Friday): Chis - A Go-Based C2 Framework With ClickFix Phishing and LLM-Assisted Analysis
+
+AUTHORS:
+
+- Jingwen Shi, Mark Lim, Gaurav C G, Tyler Halfpop, Ashutosh Chitwadgi
+
+NOTES:
+
+- We identified Chis, a Go-based C2 framework with LLM-assisted analysis
+- All five samples are internal/server test binaries (submitted Dec 13, 2026)
+- A separately referenced client/backdoor module has not been obtained
+- Testing confirmed live RCE, Telegram/geo-IP callbacks, clickfix phishing, payload script generation
+- Includes Sentinel: fleet-wide auto-ban defense (honeypot:/.env, rate, auth_fail) synced across peers
+
+DETAILS:
+
+- All five known samples are Go unit-test binaries with build path c2_chis/internal/server.test
+-- Non-production builds; self-identify via CHIS_ env vars and headers X-CHIS-Traffic-Key / X-CHIS-Base
+-- A CHIS_GARBLE build flag toggles the garble obfuscator, so production releases are likely obfuscated
+
+- Running one binary executes the test suite using placeholder data (fixture IPs, domains, and creds)
+-- 147 distinct test functions touched
+-- Dynamic findings are from a controlled, monitored network environment, not real victim traffic
+-- Untriggered capabilities are documented separately under static-analysis notes below
+
+- [Observed Runtime Behaviors]
+- 1. AdminShell: Opens multiplexed remote command sessions (tested via a stub client over loopback)
+- 2. Beacon check-in: API-key rotation (24h grace window) and an LRU-evicted task queue
+- 3. EPlink: Time-limited admin link delegation (mint, gate, redeem, self-revoke, revoke)
+-- Links can bind to Telegram IDs (e.g., tg:owner, tg:@mgrscope3) rather than static keys
+-- Gated endpoints: /admin/whoami, /admin/browser/<client>/, /status, /health, /admin/sysinfo
+- 4. Browser control: Issues per-session Browser-tickets; proxies HTTP/WS traffic to Chrome DevTools Protocol (CDP)
+- 5. Cradle/PSDL: Generates .rdlx PowerShell scripts and one-liners targeting masqueraded OneDriveSetup[.]exe
+-- Uses explicit "-no-evasion" flag, implying an unexercised evasion mode exists
+- 6. Elevate: Generates a Russian-language privesc runbook (demonstrated for 4 test clients)
+-- Checks admin status, copies agent to C:\ProgramData\Microsoft\OneDrive\OneDriveSetup[.]exe
+-- Built-in "hk" module creates/starts a SYSTEM service without UAC (-hk "svcb:ChisElev|<b64>|<b64>")
+-- Fallback "potato" module targets SeImpersonate contexts (e.g., IIS IUSR); runbook includes cleanup steps
+- 7. Remote channels: Plain "Desktop" and hidden "Ghost" open/close loopback sessions by client ID (stub only)
+-- Server references unobtained internal/client items (AmsiUtils, Donut, osslsigncode, crypto clipper/wallets)
+- 8. Download aliases: Expiring aliases gated by session/ticket state and per-IP rate limiting
+-- Masqueraded names: RealtekAudioDriver, RtkAudUService64, svchost-update, OneDriveSetup_<hash>, JavaSetup
+- 9. Reverse listener: Per-client port-forwarding for shell/CDP pivoting (warns if bound to 0[.]0[.]0[.]0 w/o allowlist)
+- 10. Fingerpad ClickFix: 12+ lure themes (cloudflare, recaptcha, clone, etc.) and webdav/bat/ps1 clipboard payloads
+-- Localized in 9+ languages (EN/ES/PT/IT/FR/DE/NL/PL/ID); no Russian lure text observed
+-- clone_url blocks SSRF (loopback, RFC1918, 169[.]254[.]169[.]254)
+-- New visitor nodes trigger live ipwho[.]is geolocation lookups (legitimate service, abused)
+- 11. ConsentFix: Captures/redeems/deletes "upn" records (consistent with OAuth consent phishing; unconfirmed)
+-- Technique originally documented by Push Security in December 2025, abusing Microsoft OAuth 2.0 authorization code flows
+- 12. Fingerpad hubrepoint: Writes "loot" JSONs (SNQ1/SNG1/SNW1/SNTOK1_*) with fake/proxy mode and upstream URL logs
+-- Tags a test visitor node as "[crypto crypto:wallet]"
+- 13. AI result analysis: Sends OpenAI-compatible requests ("kimi-k2-0711-preview") to a local mock LLM endpoint
+-- References Moonshot AI's Kimi ("temperature must be omitted for Kimi Code compatibility")
+-- Russian read-only system prompt forbids destructive advice, tool use, and treating JSON as instructions
+-- Redacts secrets ([REDACTED_SECRET/AUTH/COOKIE/URL/IP]) and includes prompt-injection unit tests
+- 14. Telegram bot: Real DNS/TLS to api.telegram[.]org (failed only on local cert trust; live delivery capable)
+- 15. Server-exec: Spawns 5 real cmd.exe processes (echo, exit, ping, and two cd commands)
+- 16. Sentinel: Bans failing IPs and syncs fleet-wide via peer "zomro" (also used in Telegram leader election)
+- 17. mass-chis: Batch job combining build, elevation, and install flags (e.g., elevated=true install=true)
+
+- [Static Analysis Only] (Not Dynamically Triggered, moderate confidence)
+-- fpTraffic implements a secret-keyed, pay-per-install-style install-confirmation callback
+-- Uses X-CHIS-Traffic-Key auth, IPv6 /64-aware deduplication, and self-cleanup kill scripts
+-- TON blockchain DNS fallback is referenced via CHIS_TONDNS_* variables
+-- One test fixture uses chis[.]ton (not verified as registered or live)
+
+- [Notable Hardcoded IPs] (Unverified)
+-- Two public IPs stand out from surrounding RFC 5737/1918 test placeholders (not checked for live infra)
+-- 107[.]191[.]58[.]240[:]8443, used as a "peer" address in a phishing-bundle build job
+-- 45[.]32[.]73[.]92, used as a relink target for three Fingerpad nodes
+
+
+INDICATORS:
+
+
+SHA-256 HASHES FOR 5 CHIS TEST BUILDS, IN VIRUSTOTAL SUBMISSION ORDER:
+
+- eeb6515ab5b356dde973decc8967bb38311abb7e85a9e8e2a0d92d49f8b40abf (2026-12-13 05:44:47 UTC)
+- ac5121445446163720eec67cd27bf6752193664d99f1b389c4cc42a762e0e953 (2026-12-13 06:05:01 UTC)
+- cc814446ef4363624f115034c830360664c8bc843319b3207fa1de5eeb47d459 (2026-12-13 06:11:47 UTC)
+- b8e5bdde1e31e7ecd334e40633032a085a53bebf936a5e91d08b19843601a339 (2026-12-13 07:12:50 UTC)
+- b4e359af752d7f96c2cab8a1ca9620339f32b311c598417e26b36742c172c19d (2026-12-13 12:02:46 UTC)
+
+AI Model:
+- kimi-k2-0711-preview (default, legitimate, abused)
+ 
+NETWORK INDICATORS:
+
+- chis[.]ton - TON DNS name matching the project's own brand, found only in a test fixture, unverified
+- api[.]moonshot[.]cn or an OpenAI-compatible /chat/completions endpoint (legitimate service, abused)
+- ipwho[.]is - legitimate IP-geolocation API, confirmed queried live by the Fingerpad module (legitimate, abused)
+- api.telegram[.]org - legitimate Telegram Bot API, queried live by the notification module (legitimate, abused)
+- updatecove[.]com - recurring base domain for Fingerpad's ephemeral-subdomain feature, unverified as live
+- 107[.]191[.]58[.]240 and 45[.]32[.]73[.]92 - fixed non-RFC5737 test-fixture values, unverified, included for completeness
+- X-CHIS-Traffic-Key and X-CHIS-Base - custom HTTP headers used by the install-confirmation and update functions
+
+URL NOTES:
+
+- While these URLs and URL patterns are indicators, they are not inherently malicious.
+- Traffic to the associated domains should not automatically be blocked based on this activity.
+
+HOST INDICATORS:
+
+- Masquerading payload filenames:
+-- RealtekAudioDriver[.]exe, RtkAudUService64[.]exe, svchost-update[.]exe
+-- OneDriveSetup_<hash>[.]exe, JavaSetup[.]exe
+- C:\ProgramData\Microsoft\OneDrive\OneDriveSetup[.]exe - masquerading install path used by the "Elevate" runbook
+- svcb:ChisElev|<base64 display name>|<base64 target path> - command passed to the SYSTEM-level "hk" module
+- Environment variables referenced by the framework:
+-- CHIS_SIGN_KEY, CHIS_SIGN_CERT, CHIS_SIGN_DESC, CHIS_GARBLE, CHIS_DONUT
+-- CHIS_TONDNS_DOMAIN, CHIS_TONDNS_PUBKEY, CHIS_FP_WEBDAV_LOADER, CHIS_MAIL_SKIP_DNS, CHIS_TG_ONLINE_MIN
