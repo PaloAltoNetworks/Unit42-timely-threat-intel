@@ -4,6 +4,11 @@ AUTHORS:
 
 - Akash Labade, Tomer Sharabi, Andrea Dsilva
 
+REFERENCES: 
+
+- https://www.linkedin.com/feed/update/urn:li:share:7544818732989247488 
+- https://twitter.com/Unit42_Intel/status/2139053045824508205 
+
 NOTES:
 
 - Unit 42 observed a campaign using a fake online PDF converter to deliver malicious HTA files.
